@@ -19,11 +19,18 @@ import {
   type Position,
 } from "@/game/BoardState";
 import { ChainManager } from "@/game/ChainManager";
+import {
+  createEmptyRunSummary,
+  finalizeRunSummary,
+  normalizeRunSummary,
+  type RunSummary,
+} from "@/game/RunSummary";
 import { LEVELS, getLevelConfig } from "@/levels/LevelConfig";
 
-const DEBUG_MODE = Boolean(
-  (import.meta as ImportMeta & { env?: { DEV?: boolean } }).env?.DEV
-);
+const DEBUG_MODE = Boolean((import.meta as ImportMeta & { env?: { DEV?: boolean } }).env?.DEV);
+const HERO_SCALE_MULTIPLIER = 0.92;
+const HERO_Y_OFFSET_RATIO = 0.16;
+const CELL_SELECTION_INSET_RATIO = 0.18;
 
 interface LayoutState {
   orientation: Orientation;
@@ -39,6 +46,7 @@ interface LayoutState {
 interface GameSceneInitData {
   levelIndex?: number;
   characterKey?: "char" | "char-female";
+  runSummary?: RunSummary;
 }
 
 interface UiStatePayload {
@@ -56,6 +64,7 @@ interface UiStatePayload {
 export class GameScene extends Phaser.Scene {
   private levelIndex = 0;
   private characterKey: "char" | "char-female" = "char";
+  private runSummary: RunSummary = createEmptyRunSummary();
   private board!: BoardState;
   private chain!: ChainManager;
   private layout!: LayoutState;
@@ -89,6 +98,7 @@ export class GameScene extends Phaser.Scene {
   init(data: GameSceneInitData): void {
     this.levelIndex = data.levelIndex ?? 0;
     this.characterKey = data.characterKey ?? this.characterKey;
+    this.runSummary = normalizeRunSummary(data.runSummary);
   }
 
   create(): void {
@@ -167,7 +177,7 @@ export class GameScene extends Phaser.Scene {
     };
 
     this.messageText.setPosition(viewportWidth / 2, orientation === "portrait" ? 206 : 146);
-    this.heroSprite.setScale(cellSize / 230);
+    this.heroSprite.setScale((cellSize / 230) * HERO_SCALE_MULTIPLIER);
     this.renderBackdrop();
     this.renderBoard();
     this.layoutOverlay();
@@ -246,9 +256,23 @@ export class GameScene extends Phaser.Scene {
     }
 
     if (result.gameOver) {
-      this.showMessage("Burnout. Neustart des Levels...");
-      this.time.delayedCall(1400, () => {
-        this.scene.restart({ levelIndex: this.levelIndex, characterKey: this.characterKey });
+      const summary = finalizeRunSummary(
+        this.runSummary,
+        this.snapshot,
+        this.board.level.id,
+        false
+      );
+
+      this.showMessage("Burnout hat dich erwischt.");
+      this.time.delayedCall(1000, () => {
+        if (this.scene.isActive(SCENE_KEYS.ui)) {
+          this.scene.stop(SCENE_KEYS.ui);
+        }
+
+        this.scene.start(SCENE_KEYS.gameOver, {
+          summary,
+          characterKey: this.characterKey,
+        });
       });
       return;
     }
@@ -475,8 +499,12 @@ export class GameScene extends Phaser.Scene {
 
   private positionHero(): void {
     const hero = this.cellToWorld(this.snapshot.hero);
-    this.heroSprite.setPosition(hero.x, hero.y + this.layout.cellSize * 0.18);
+    this.heroSprite.setPosition(hero.x, this.getHeroSpriteY(hero.y));
     this.heroSprite.setFrame("idle");
+  }
+
+  private getHeroSpriteY(cellCenterY: number): number {
+    return cellCenterY + this.layout.cellSize * HERO_Y_OFFSET_RATIO;
   }
 
   private buildCollectionPreview(path: Position[]): {
@@ -522,7 +550,7 @@ export class GameScene extends Phaser.Scene {
       await tweenAsync(this, {
         targets: this.heroSprite,
         x: point.x,
-        y: point.y + this.layout.cellSize * 0.18,
+        y: this.getHeroSpriteY(point.y),
         duration: 110,
         ease: "Sine.Out",
       });
@@ -697,6 +725,19 @@ export class GameScene extends Phaser.Scene {
       localY < 0 ||
       localX >= this.layout.boardWidth ||
       localY >= this.layout.boardHeight
+    ) {
+      return null;
+    }
+
+    const inset = Math.max(6, this.layout.cellSize * CELL_SELECTION_INSET_RATIO);
+    const cellLocalX = localX % this.layout.cellSize;
+    const cellLocalY = localY % this.layout.cellSize;
+
+    if (
+      cellLocalX < inset ||
+      cellLocalX > this.layout.cellSize - inset ||
+      cellLocalY < inset ||
+      cellLocalY > this.layout.cellSize - inset
     ) {
       return null;
     }
@@ -910,11 +951,36 @@ export class GameScene extends Phaser.Scene {
       () => {
         this.hideNarrativeOverlay();
         if (nextLevel < LEVELS.length) {
-          this.scene.restart({ levelIndex: nextLevel, characterKey: this.characterKey });
+          const nextRunSummary = finalizeRunSummary(
+            this.runSummary,
+            this.snapshot,
+            this.board.level.id,
+            true
+          );
+
+          this.scene.restart({
+            levelIndex: nextLevel,
+            characterKey: this.characterKey,
+            runSummary: nextRunSummary,
+          });
           return;
         }
 
-        this.scene.start(SCENE_KEYS.start);
+        const finalRunSummary = finalizeRunSummary(
+          this.runSummary,
+          this.snapshot,
+          this.board.level.id,
+          true
+        );
+
+        if (this.scene.isActive(SCENE_KEYS.ui)) {
+          this.scene.stop(SCENE_KEYS.ui);
+        }
+
+        this.scene.start(SCENE_KEYS.victory, {
+          summary: finalRunSummary,
+          characterKey: this.characterKey,
+        });
       }
     );
   }

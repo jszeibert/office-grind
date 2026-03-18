@@ -5,6 +5,8 @@ export const SCENE_KEYS = {
   start: "StartScene",
   game: "GameScene",
   ui: "UIScene",
+  gameOver: "GameOverScene",
+  victory: "VictoryScene",
 } as const;
 
 export const NORMAL_TILE_KINDS = [

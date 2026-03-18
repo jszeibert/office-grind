@@ -148,7 +148,7 @@ export class StartScene extends Phaser.Scene {
       .setOrigin(0.5)
       .setInteractive({ useHandCursor: true });
 
-    this.add.sprite(x, y - 16, key, "front").setScale(0.48);
+    this.add.sprite(x, y - 16, key, "front").setScale(0.44);
     const labelText = this.add
       .text(x, y + 84, label, {
         fontFamily: "Trebuchet MS",
