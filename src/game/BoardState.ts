@@ -290,8 +290,8 @@ export class BoardState {
         uid: this.nextCellUid(),
         kind: "burnout",
         tileType,
-        hp: 10 + this.level.id * 2,
-        maxHp: 10 + this.level.id * 2,
+        hp: this.level.burnoutHp,
+        maxHp: this.level.burnoutHp,
       };
       this.burnoutCount += 1;
     }

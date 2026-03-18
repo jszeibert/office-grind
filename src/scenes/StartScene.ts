@@ -44,12 +44,11 @@ export class StartScene extends Phaser.Scene {
     this.add
       .text(
         width / 2,
-        282,
+        216,
         [
-          "Office Grind erzaehlt einen kleinen Arbeitstag, der immer groesser wird:",
-          "zwischen Mails, Meetings und Kaffee versuchst du ruhig zu bleiben,",
-          "Burnouts auszuschalten und dir am Ende den wohlverdienten Urlaub zu sichern.",
-          "Waehle deine Figur und starte entspannt ins erste Level.",
+          "Der erste Job ist gefunden, der Schreibtisch noch aufgeraeumt und die Hoffnung gross.",
+          "Doch schon bald wird klar: Zwischen Mails, Meetings und Kaffeedurst ist Urlaub",
+          "kein Luxus, sondern das eigentliche Karriereziel.",
         ].join("\n"),
         {
           fontFamily: "Trebuchet MS",
@@ -62,7 +61,7 @@ export class StartScene extends Phaser.Scene {
       .setOrigin(0.5);
 
     this.add
-      .text(width / 2, 398, "Waehle deinen Charakter", {
+      .text(width / 2, 332, "So ueberlebst du den Arbeitstag", {
         fontFamily: "Trebuchet MS",
         fontSize: "24px",
         fontStyle: "bold",
@@ -70,15 +69,42 @@ export class StartScene extends Phaser.Scene {
       })
       .setOrigin(0.5);
 
-    this.createCharacterOption(width / 2 - 130, 504, "char", "Kollege");
-    this.createCharacterOption(width / 2 + 130, 504, "char-female", "Kollegin");
+    this.add
+      .text(
+        width / 2,
+        378,
+        [
+          "Verbinde gleiche Aufgabenketten, sammele unterwegs Energie und halte Burnouts auf Abstand.",
+          "Wenn alle Burnouts erledigt sind, taucht die Vacation Island auf und der naechste Urlaub ist zum Greifen nah.",
+        ].join("\n"),
+        {
+          fontFamily: "Trebuchet MS",
+          fontSize: "18px",
+          color: "#f6dcc2",
+          align: "center",
+          lineSpacing: 6,
+        }
+      )
+      .setOrigin(0.5);
+
+    this.add
+      .text(width / 2, 454, "Waehle deinen Charakter", {
+        fontFamily: "Trebuchet MS",
+        fontSize: "24px",
+        fontStyle: "bold",
+        color: "#ffe5c4",
+      })
+      .setOrigin(0.5);
+
+    this.createCharacterOption(width / 2 - 160, 580, "char", "Excel Excalibur");
+    this.createCharacterOption(width / 2 + 160, 580, "char-female", "Queen of Spreadsheets");
     this.refreshCharacterSelection();
 
     this.startButtonGraphics = this.add.graphics();
     this.drawStartButton(width, height);
 
     const startLabel = this.add
-      .text(width / 2, height - 138, "Zum ersten Level", {
+      .text(width / 2, height - 138, "Start Game", {
         fontFamily: "Trebuchet MS",
         fontSize: "28px",
         fontStyle: "bold",
@@ -117,18 +143,20 @@ export class StartScene extends Phaser.Scene {
     label: string
   ): void {
     const frame = this.add
-      .rectangle(x, y, 184, 184, 0x4b2a22, 0.92)
+      .rectangle(x, y, 236, 212, 0x4b2a22, 0.92)
       .setStrokeStyle(3, 0x8e6d5a, 1)
       .setOrigin(0.5)
       .setInteractive({ useHandCursor: true });
 
-    this.add.sprite(x, y - 8, key, "front").setScale(0.38);
+    this.add.sprite(x, y - 16, key, "front").setScale(0.48);
     const labelText = this.add
-      .text(x, y + 82, label, {
+      .text(x, y + 84, label, {
         fontFamily: "Trebuchet MS",
-        fontSize: "22px",
+        fontSize: "24px",
         fontStyle: "bold",
         color: "#fff3dc",
+        align: "center",
+        wordWrap: { width: 210 },
       })
       .setOrigin(0.5);
 

@@ -154,12 +154,13 @@ export class UIScene extends Phaser.Scene {
 
     this.longestText
       .setText(`Longest Chain ${this.state.longestChain}`)
-      .setPosition(tasksX + 18, boardY + Math.max(260, boardHeight) - 38)
+      .setPosition(tasksX + 18, boardY + Math.max(260, boardHeight) - 86)
       .setOrigin(0, 0);
 
     this.footerText
       .setText(this.state.objectiveLines.join(" · "))
-      .setPosition(boardX, boardY + boardHeight + 20)
+      .setStyle({ wordWrap: { width: tasksWidth - 36 } })
+      .setPosition(tasksX + 18, boardY + Math.max(260, boardHeight) - 52)
       .setOrigin(0, 0);
   }
 
@@ -207,7 +208,8 @@ export class UIScene extends Phaser.Scene {
 
     this.footerText
       .setText(this.state.objectiveLines.join(" · "))
-      .setPosition(26, panelY + panelHeight - 34)
+      .setStyle({ wordWrap: { width: viewportWidth - 72 } })
+      .setPosition(26, panelY + 192)
       .setOrigin(0, 0);
   }
 
@@ -257,7 +259,7 @@ export class UIScene extends Phaser.Scene {
     this.panelGraphics.fillRoundedRect(x + 18, y + 38, Math.max(20, (width - 120) * ratio), 12, 6);
 
     this.hpLabelText
-      .setText("Employee")
+      .setText("Energy")
       .setPosition(x + 18, y + 12)
       .setOrigin(0, 0);
     this.hpValueText
@@ -290,11 +292,11 @@ export class UIScene extends Phaser.Scene {
 
       icon
         .setPosition(rowX + 18, rowY + 18)
-        .setDisplaySize(36, 36)
+        .setDisplaySize(compact ? 40 : 44, compact ? 40 : 44)
         .setOrigin(0.5);
       label
         .setText(item.label)
-        .setPosition(rowX + 42, rowY + 4)
+        .setPosition(rowX + (compact ? 48 : 52), rowY + 4)
         .setOrigin(0, 0)
         .setFontSize(compact ? "16px" : "18px");
       value

@@ -21,6 +21,10 @@ import {
 import { ChainManager } from "@/game/ChainManager";
 import { LEVELS, getLevelConfig } from "@/levels/LevelConfig";
 
+const DEBUG_MODE = Boolean(
+  (import.meta as ImportMeta & { env?: { DEV?: boolean } }).env?.DEV
+);
+
 interface LayoutState {
   orientation: Orientation;
   viewportWidth: number;
@@ -58,10 +62,24 @@ export class GameScene extends Phaser.Scene {
   private boardContainer!: Phaser.GameObjects.Container;
   private boardBackdrop!: Phaser.GameObjects.Graphics;
   private chainGraphics!: Phaser.GameObjects.Graphics;
+  private chainMarkerContainer!: Phaser.GameObjects.Container;
   private heroSprite!: Phaser.GameObjects.Sprite;
   private messageText!: Phaser.GameObjects.Text;
+  private overlayContainer!: Phaser.GameObjects.Container;
+  private overlayGraphics!: Phaser.GameObjects.Graphics;
+  private overlayTitleText!: Phaser.GameObjects.Text;
+  private overlayBodyText!: Phaser.GameObjects.Text;
+  private overlayButtonGraphics!: Phaser.GameObjects.Graphics;
+  private overlayButtonLabel!: Phaser.GameObjects.Text;
+  private overlayButtonZone!: Phaser.GameObjects.Zone;
+  private skipButtonContainer!: Phaser.GameObjects.Container;
+  private skipButtonGraphics!: Phaser.GameObjects.Graphics;
+  private skipButtonLabel!: Phaser.GameObjects.Text;
+  private skipButtonZone!: Phaser.GameObjects.Zone;
   private snapshot!: BoardSnapshot;
   private cellViews = new Map<number, Phaser.GameObjects.Container>();
+  private overlayActive = false;
+  private overlayAction: (() => void) | null = null;
   private resolving = false;
 
   constructor() {
@@ -83,6 +101,7 @@ export class GameScene extends Phaser.Scene {
     this.boardBackdrop = this.add.graphics();
     this.boardContainer = this.add.container(0, 0);
     this.chainGraphics = this.add.graphics();
+    this.chainMarkerContainer = this.add.container(0, 0).setDepth(26);
     this.heroSprite = this.add.sprite(0, 0, this.characterKey, "idle");
     this.heroSprite.setOrigin(0.5, 0.82).setDepth(20);
     this.messageText = this.add
@@ -97,6 +116,9 @@ export class GameScene extends Phaser.Scene {
       .setDepth(30)
       .setVisible(false);
 
+    this.createOverlayUi();
+    this.createDebugUi();
+
     this.input.on("pointerdown", this.handlePointerDown, this);
     this.input.on("pointermove", this.handlePointerMove, this);
     this.input.on("pointerup", this.handlePointerUp, this);
@@ -106,10 +128,12 @@ export class GameScene extends Phaser.Scene {
       this.scene.launch(SCENE_KEYS.ui);
     }
 
+    this.scene.bringToTop(SCENE_KEYS.ui);
+
     this.handleResize();
     this.refreshBoard(true);
     this.syncUi();
-    this.showMessage(this.board.level.intro);
+    this.showIntroOverlay();
   }
 
   private handleResize(): void {
@@ -117,7 +141,7 @@ export class GameScene extends Phaser.Scene {
     const viewportHeight = this.scale.gameSize.height;
     const orientation = getViewportOrientation(viewportWidth, viewportHeight);
     const outerPadding = 24;
-    const topPadding = orientation === "portrait" ? 246 : 186;
+    const topPadding = orientation === "portrait" ? 278 : 210;
     const sidePanelWidth = orientation === "landscape" ? 168 : 0;
     const bottomPanelHeight = orientation === "portrait" ? 232 : 68;
     const availableWidth = viewportWidth - outerPadding * 2 - sidePanelWidth;
@@ -146,11 +170,13 @@ export class GameScene extends Phaser.Scene {
     this.heroSprite.setScale(cellSize / 230);
     this.renderBackdrop();
     this.renderBoard();
+    this.layoutOverlay();
+    this.layoutDebugButton();
     this.emitLayout();
   }
 
   private handlePointerDown(pointer: Phaser.Input.Pointer): void {
-    if (this.resolving) {
+    if (this.resolving || this.overlayActive) {
       return;
     }
 
@@ -161,18 +187,24 @@ export class GameScene extends Phaser.Scene {
   }
 
   private handlePointerMove(pointer: Phaser.Input.Pointer): void {
-    if (!pointer.isDown || this.resolving) {
+    if (!pointer.isDown || this.resolving || this.overlayActive) {
       return;
     }
 
     const cell = this.pointerToCell(pointer.worldX, pointer.worldY);
+    if (cell && this.board.isHeroPosition(cell.row, cell.col) && this.chain.getPath().length > 0) {
+      this.chain.clear();
+      this.renderBoard();
+      return;
+    }
+
     if (cell && this.chain.extend(cell)) {
       this.renderBoard();
     }
   }
 
   private handlePointerUp(): void {
-    if (!this.resolving) {
+    if (!this.resolving && !this.overlayActive) {
       void this.resolveChain();
     }
   }
@@ -222,15 +254,8 @@ export class GameScene extends Phaser.Scene {
     }
 
     if (result.levelComplete) {
-      const nextLevel = this.levelIndex + 1;
-      if (nextLevel < LEVELS.length) {
-        this.showMessage(this.board.level.outro);
-        this.time.delayedCall(1800, () => {
-          this.scene.restart({ levelIndex: nextLevel, characterKey: this.characterKey });
-        });
-      } else {
-        this.showMessage("Urlaub erreicht. Das Spiel ist geschafft.");
-      }
+      this.showOutroOverlay();
+      return;
     }
   }
 
@@ -291,6 +316,7 @@ export class GameScene extends Phaser.Scene {
     this.boardContainer.removeAll(true);
     this.cellViews.clear();
     this.chainGraphics.clear();
+    this.chainMarkerContainer.removeAll(true);
 
     const path = this.chain.getPath();
     const pathKey = new Set(path.map((position) => `${position.row}:${position.col}`));
@@ -331,10 +357,42 @@ export class GameScene extends Phaser.Scene {
       container.add(sprite);
     }
 
+    if (cell.kind === "wildcard" || cell.kind === "burnout" || cell.kind === "island") {
+      const specialFrameBack = this.add.rectangle(
+        0,
+        0,
+        this.layout.cellSize * 0.9,
+        this.layout.cellSize * 0.9,
+        cell.kind === "burnout" ? 0xff8f5a : cell.kind === "island" ? 0x6fe2d0 : 0xffd56a,
+        0.12
+      );
+      specialFrameBack.setStrokeStyle(
+        3,
+        cell.kind === "burnout" ? 0xff9d54 : cell.kind === "island" ? 0x7ff2e0 : 0xffe07a,
+        0.95
+      );
+      container.add(specialFrameBack);
+
+      this.tweens.add({
+        targets: specialFrameBack,
+        alpha: 0.28,
+        scaleX: 1.06,
+        scaleY: 1.06,
+        duration: cell.kind === "burnout" ? 580 : 820,
+        yoyo: true,
+        repeat: -1,
+        ease: "Sine.InOut",
+      });
+    }
+
     const overlayFrame = getCellOverlayFrame(cell);
     if (overlayFrame) {
       const overlay = this.add.sprite(0, 0, "tiles", overlayFrame);
-      const overlayScale = cell.kind === "wildcard" ? 0.28 : 0.34;
+      const overlayScale =
+        cell.kind === "wildcard" || cell.kind === "burnout" || cell.kind === "island" ? 0.94 : 0.34;
+      if (cell.kind === "burnout" || cell.kind === "island") {
+        overlay.setPosition(0, -this.layout.cellSize * 0.02);
+      }
       overlay.setDisplaySize(
         this.layout.cellSize * overlayScale,
         this.layout.cellSize * overlayScale
@@ -344,9 +402,9 @@ export class GameScene extends Phaser.Scene {
 
     if (cell.kind === "burnout" || cell.kind === "island") {
       const hpText = this.add
-        .text(0, this.layout.cellSize * 0.23, `${cell.hp}`, {
+        .text(0, this.layout.cellSize * 0.31, `${cell.hp}`, {
           fontFamily: "Trebuchet MS",
-          fontSize: `${Math.max(12, Math.floor(this.layout.cellSize * 0.15))}px`,
+          fontSize: `${Math.max(12, Math.floor(this.layout.cellSize * 0.16))}px`,
           color: "#fff7df",
           stroke: "#3b231a",
           strokeThickness: 4,
@@ -392,6 +450,27 @@ export class GameScene extends Phaser.Scene {
       const point = this.cellToWorld(position);
       this.chainGraphics.fillCircle(point.x, point.y, Math.max(6, this.layout.cellSize * 0.07));
     }
+
+    path.forEach((position, index) => {
+      const point = this.cellToWorld(position);
+      const marker = this.add.circle(
+        point.x,
+        point.y,
+        Math.max(12, this.layout.cellSize * 0.13),
+        0x6f3f23,
+        0.96
+      );
+      marker.setStrokeStyle(3, 0xffdf76, 1);
+      const text = this.add
+        .text(point.x, point.y - 1, `${index + 1}`, {
+          fontFamily: "Trebuchet MS",
+          fontSize: `${Math.max(14, Math.floor(this.layout.cellSize * 0.18))}px`,
+          fontStyle: "bold",
+          color: "#fff4de",
+        })
+        .setOrigin(0.5);
+      this.chainMarkerContainer.add([marker, text]);
+    });
   }
 
   private positionHero(): void {
@@ -689,6 +768,185 @@ export class GameScene extends Phaser.Scene {
   private showMessage(message: string): void {
     this.messageText.setText(message);
     this.messageText.setVisible(true);
+  }
+
+  private createOverlayUi(): void {
+    this.overlayContainer = this.add.container(0, 0).setDepth(200).setVisible(false);
+    this.overlayGraphics = this.add.graphics();
+    this.overlayTitleText = this.add.text(0, 0, "", {
+      fontFamily: "Trebuchet MS",
+      fontSize: "42px",
+      fontStyle: "bold",
+      color: "#fff3dc",
+      align: "center",
+    });
+    this.overlayBodyText = this.add.text(0, 0, "", {
+      fontFamily: "Trebuchet MS",
+      fontSize: "24px",
+      color: "#ffe7cc",
+      align: "center",
+      wordWrap: { width: 620 },
+      lineSpacing: 10,
+    });
+    this.overlayButtonGraphics = this.add.graphics();
+    this.overlayButtonLabel = this.add.text(0, 0, "", {
+      fontFamily: "Trebuchet MS",
+      fontSize: "26px",
+      fontStyle: "bold",
+      color: "#fff4de",
+    });
+    this.overlayButtonZone = this.add.zone(0, 0, 300, 76).setInteractive({ useHandCursor: true });
+    this.overlayButtonZone.on("pointerdown", () => {
+      this.overlayAction?.();
+    });
+    this.overlayContainer.add([
+      this.overlayGraphics,
+      this.overlayTitleText,
+      this.overlayBodyText,
+      this.overlayButtonGraphics,
+      this.overlayButtonLabel,
+      this.overlayButtonZone,
+    ]);
+  }
+
+  private createDebugUi(): void {
+    this.skipButtonContainer = this.add.container(0, 0).setDepth(190).setVisible(DEBUG_MODE);
+    this.skipButtonGraphics = this.add.graphics();
+    this.skipButtonLabel = this.add.text(0, 0, "Skip Level", {
+      fontFamily: "Trebuchet MS",
+      fontSize: "18px",
+      fontStyle: "bold",
+      color: "#ffe7cc",
+    });
+    this.skipButtonZone = this.add.zone(0, 0, 140, 40).setInteractive({ useHandCursor: true });
+    this.skipButtonZone.on("pointerdown", () => {
+      if (!this.resolving && !this.overlayActive) {
+        this.showOutroOverlay();
+      }
+    });
+    this.skipButtonContainer.add([
+      this.skipButtonGraphics,
+      this.skipButtonLabel,
+      this.skipButtonZone,
+    ]);
+  }
+
+  private layoutOverlay(): void {
+    if (!this.layout) {
+      return;
+    }
+
+    const { viewportWidth, viewportHeight } = this.layout;
+    const panelWidth = Math.min(720, viewportWidth - 48);
+    const panelHeight = Math.min(420, viewportHeight - 96);
+    const panelX = (viewportWidth - panelWidth) / 2;
+    const panelY = (viewportHeight - panelHeight) / 2;
+
+    this.overlayGraphics.clear();
+    this.overlayGraphics.fillStyle(0x140b09, 0.72);
+    this.overlayGraphics.fillRect(0, 0, viewportWidth, viewportHeight);
+    this.overlayGraphics.fillStyle(0x4a2a24, 0.96);
+    this.overlayGraphics.lineStyle(3, 0x8f6457, 1);
+    this.overlayGraphics.fillRoundedRect(panelX, panelY, panelWidth, panelHeight, 28);
+    this.overlayGraphics.strokeRoundedRect(panelX, panelY, panelWidth, panelHeight, 28);
+
+    this.overlayTitleText.setPosition(viewportWidth / 2, panelY + 34).setOrigin(0.5, 0);
+    this.overlayBodyText
+      .setPosition(viewportWidth / 2, panelY + 110)
+      .setOrigin(0.5, 0)
+      .setWordWrapWidth(panelWidth - 84);
+
+    const buttonWidth = 320;
+    const buttonHeight = 76;
+    const buttonX = viewportWidth / 2 - buttonWidth / 2;
+    const buttonY = panelY + panelHeight - 108;
+    this.overlayButtonGraphics.clear();
+    this.overlayButtonGraphics.fillStyle(0x603126, 0.98);
+    this.overlayButtonGraphics.lineStyle(3, 0xa47a63, 1);
+    this.overlayButtonGraphics.fillRoundedRect(buttonX, buttonY, buttonWidth, buttonHeight, 24);
+    this.overlayButtonGraphics.strokeRoundedRect(buttonX, buttonY, buttonWidth, buttonHeight, 24);
+    this.overlayButtonLabel
+      .setPosition(viewportWidth / 2, buttonY + buttonHeight / 2)
+      .setOrigin(0.5);
+    this.overlayButtonZone.setPosition(viewportWidth / 2, buttonY + buttonHeight / 2);
+  }
+
+  private layoutDebugButton(): void {
+    if (!this.layout) {
+      return;
+    }
+
+    this.skipButtonGraphics.clear();
+    this.skipButtonGraphics.fillStyle(0x4f2a21, 0.92);
+    this.skipButtonGraphics.lineStyle(2, 0x8f6457, 1);
+    this.skipButtonGraphics.fillRoundedRect(-70, -20, 140, 40, 16);
+    this.skipButtonGraphics.strokeRoundedRect(-70, -20, 140, 40, 16);
+    this.skipButtonLabel.setOrigin(0.5);
+    this.skipButtonZone.setPosition(0, 0);
+    this.skipButtonContainer.setPosition(
+      this.layout.viewportWidth / 2,
+      this.layout.viewportHeight - 24
+    );
+    this.skipButtonContainer.setVisible(DEBUG_MODE && !this.overlayActive);
+  }
+
+  private showIntroOverlay(): void {
+    this.showNarrativeOverlay(
+      this.board.level.title,
+      this.board.level.intro,
+      this.board.level.introButtonLabel,
+      () => {
+        this.hideNarrativeOverlay();
+      }
+    );
+  }
+
+  private showOutroOverlay(): void {
+    const nextLevel = this.levelIndex + 1;
+    this.showNarrativeOverlay(
+      `${this.board.level.title} geschafft`,
+      this.board.level.outro,
+      this.board.level.outroButtonLabel,
+      () => {
+        this.hideNarrativeOverlay();
+        if (nextLevel < LEVELS.length) {
+          this.scene.restart({ levelIndex: nextLevel, characterKey: this.characterKey });
+          return;
+        }
+
+        this.scene.start(SCENE_KEYS.start);
+      }
+    );
+  }
+
+  private showNarrativeOverlay(
+    title: string,
+    body: string,
+    buttonLabel: string,
+    action: () => void
+  ): void {
+    this.scene.bringToTop(SCENE_KEYS.game);
+    this.overlayActive = true;
+    this.overlayAction = action;
+    this.overlayTitleText.setText(title);
+    this.overlayBodyText.setText(body);
+    this.overlayButtonLabel.setText(buttonLabel);
+    this.overlayButtonZone.setInteractive({ useHandCursor: true });
+    this.overlayContainer.setVisible(true);
+    this.messageText.setVisible(false);
+    this.layoutOverlay();
+    this.layoutDebugButton();
+  }
+
+  private hideNarrativeOverlay(): void {
+    this.overlayActive = false;
+    this.overlayAction = null;
+    this.overlayButtonZone.disableInteractive();
+    this.overlayContainer.setVisible(false);
+    if (this.scene.isActive(SCENE_KEYS.ui)) {
+      this.scene.bringToTop(SCENE_KEYS.ui);
+    }
+    this.layoutDebugButton();
   }
 }
 
