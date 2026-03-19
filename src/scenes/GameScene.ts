@@ -61,6 +61,13 @@ interface UiStatePayload {
   objectiveLines: string[];
 }
 
+interface CellView {
+  container: Phaser.GameObjects.Container;
+  highlight: Phaser.GameObjects.Rectangle | null;
+  specialTween: Phaser.Tweens.Tween | null;
+  visualSignature: string | null;
+}
+
 export class GameScene extends Phaser.Scene {
   private levelIndex = 0;
   private characterKey: "char" | "char-female" = "char";
@@ -86,7 +93,7 @@ export class GameScene extends Phaser.Scene {
   private skipButtonLabel!: Phaser.GameObjects.Text;
   private skipButtonZone!: Phaser.GameObjects.Zone;
   private snapshot!: BoardSnapshot;
-  private cellViews = new Map<number, Phaser.GameObjects.Container>();
+  private cellViews = new Map<number, CellView>();
   private overlayActive = false;
   private overlayAction: (() => void) | null = null;
   private resolving = false;
@@ -240,7 +247,7 @@ export class GameScene extends Phaser.Scene {
     this.snapshot = nextSnapshot;
     this.resolving = false;
     this.renderBackdrop();
-    this.renderBoard();
+    this.renderBoard(true);
     this.emitState();
 
     this.time.delayedCall(1200, () => {
@@ -294,7 +301,7 @@ export class GameScene extends Phaser.Scene {
     }
 
     this.renderBackdrop();
-    this.renderBoard();
+    this.renderBoard(true);
     this.emitState();
   }
 
@@ -332,18 +339,25 @@ export class GameScene extends Phaser.Scene {
     }
   }
 
-  private renderBoard(): void {
+  private renderBoard(forceRebuild = false): void {
     if (!this.layout) {
       return;
     }
 
-    this.boardContainer.removeAll(true);
-    this.cellViews.clear();
+    if (forceRebuild) {
+      for (const view of this.cellViews.values()) {
+        this.destroyCellView(view);
+      }
+      this.boardContainer.removeAll(true);
+      this.cellViews.clear();
+    }
+
     this.chainGraphics.clear();
     this.chainMarkerContainer.removeAll(true);
 
     const path = this.chain.getPath();
     const pathKey = new Set(path.map((position) => `${position.row}:${position.col}`));
+    const activeUids = new Set<number>();
 
     for (let row = 0; row < this.snapshot.rows; row += 1) {
       for (let col = 0; col < this.snapshot.cols; col += 1) {
@@ -352,13 +366,26 @@ export class GameScene extends Phaser.Scene {
           continue;
         }
 
-        const container = this.createCellContainer(
-          cell,
-          { row, col },
-          pathKey.has(`${row}:${col}`)
-        );
-        this.boardContainer.add(container);
-        this.cellViews.set(cell.uid, container);
+        activeUids.add(cell.uid);
+        const position = { row, col };
+        const highlighted = pathKey.has(`${row}:${col}`);
+        const existingView = this.cellViews.get(cell.uid);
+
+        if (existingView) {
+          this.syncCellView(existingView, cell, position, highlighted);
+          continue;
+        }
+
+        const nextView = this.createCellView(cell, position, highlighted);
+        this.boardContainer.add(nextView.container);
+        this.cellViews.set(cell.uid, nextView);
+      }
+    }
+
+    for (const [uid, view] of this.cellViews) {
+      if (!activeUids.has(uid)) {
+        this.destroyCellView(view);
+        this.cellViews.delete(uid);
       }
     }
 
@@ -366,38 +393,70 @@ export class GameScene extends Phaser.Scene {
     this.positionHero();
   }
 
-  private createCellContainer(
+  private createCellView(
     cell: NonNullable<BoardCell>,
     position: Position,
     highlighted: boolean
-  ): Phaser.GameObjects.Container {
+  ): CellView {
+    const view: CellView = {
+      container: this.add.container(0, 0),
+      highlight: null,
+      specialTween: null,
+      visualSignature: null,
+    };
+
+    this.syncCellView(view, cell, position, highlighted);
+    return view;
+  }
+
+  private syncCellView(
+    view: CellView,
+    cell: NonNullable<BoardCell>,
+    position: Position,
+    highlighted: boolean
+  ): void {
     const center = this.cellToWorld(position);
-    const container = this.add.container(center.x, center.y);
+    view.container.setPosition(center.x, center.y);
+    const visualSignature = this.buildCellViewSignature(cell);
+
+    if (view.visualSignature !== visualSignature) {
+      this.rebuildCellView(view, cell);
+      view.visualSignature = visualSignature;
+    }
+
+    this.updateCellHighlight(view, highlighted);
+  }
+
+  private rebuildCellView(view: CellView, cell: NonNullable<BoardCell>): void {
+    if (view.specialTween) {
+      view.specialTween.stop();
+      view.specialTween = null;
+    }
+
+    view.container.removeAll(true);
+    view.highlight = null;
+
     const baseFrame = getCellBaseFrame(cell);
 
     if (baseFrame) {
       const sprite = this.add.sprite(0, 0, "tiles", baseFrame);
       sprite.setDisplaySize(this.layout.cellSize * 0.94, this.layout.cellSize * 0.94);
-      container.add(sprite);
+      view.container.add(sprite);
     }
 
-    if (cell.kind === "wildcard" || cell.kind === "burnout" || cell.kind === "island") {
+    if (cell.kind === "burnout" || cell.kind === "island") {
       const specialFrameBack = this.add.rectangle(
         0,
         0,
         this.layout.cellSize * 0.9,
         this.layout.cellSize * 0.9,
-        cell.kind === "burnout" ? 0xff8f5a : cell.kind === "island" ? 0x6fe2d0 : 0xffd56a,
+        cell.kind === "burnout" ? 0xff8f5a : 0x6fe2d0,
         0.12
       );
-      specialFrameBack.setStrokeStyle(
-        3,
-        cell.kind === "burnout" ? 0xff9d54 : cell.kind === "island" ? 0x7ff2e0 : 0xffe07a,
-        0.95
-      );
-      container.add(specialFrameBack);
+      specialFrameBack.setStrokeStyle(3, cell.kind === "burnout" ? 0xff9d54 : 0x7ff2e0, 0.95);
+      view.container.add(specialFrameBack);
 
-      this.tweens.add({
+      view.specialTween = this.tweens.add({
         targets: specialFrameBack,
         alpha: 0.28,
         scaleX: 1.06,
@@ -413,7 +472,11 @@ export class GameScene extends Phaser.Scene {
     if (overlayFrame) {
       const overlay = this.add.sprite(0, 0, "tiles", overlayFrame);
       const overlayScale =
-        cell.kind === "wildcard" || cell.kind === "burnout" || cell.kind === "island" ? 0.94 : 0.34;
+        cell.kind === "wildcard"
+          ? 0.62
+          : cell.kind === "burnout" || cell.kind === "island"
+            ? 0.94
+            : 0.34;
       if (cell.kind === "burnout" || cell.kind === "island") {
         overlay.setPosition(0, -this.layout.cellSize * 0.02);
       }
@@ -421,7 +484,7 @@ export class GameScene extends Phaser.Scene {
         this.layout.cellSize * overlayScale,
         this.layout.cellSize * overlayScale
       );
-      container.add(overlay);
+      view.container.add(overlay);
     }
 
     if (cell.kind === "burnout" || cell.kind === "island") {
@@ -434,21 +497,48 @@ export class GameScene extends Phaser.Scene {
           strokeThickness: 4,
         })
         .setOrigin(0.5);
-      container.add(hpText);
+      view.container.add(hpText);
     }
+  }
 
-    if (highlighted) {
-      const highlight = this.add.rectangle(
+  private updateCellHighlight(view: CellView, highlighted: boolean): void {
+    if (highlighted && !view.highlight) {
+      view.highlight = this.add.rectangle(
         0,
         0,
         this.layout.cellSize * 0.96,
         this.layout.cellSize * 0.96
       );
-      highlight.setStrokeStyle(4, 0xffdf76, 1);
-      container.add(highlight);
+      view.highlight.setStrokeStyle(4, 0xffdf76, 1);
+      view.container.add(view.highlight);
+      return;
     }
 
-    return container;
+    if (!highlighted && view.highlight) {
+      view.highlight.destroy();
+      view.highlight = null;
+    }
+  }
+
+  private buildCellViewSignature(cell: NonNullable<BoardCell>): string {
+    switch (cell.kind) {
+      case "tile":
+        return `tile:${cell.tileType}:${this.layout.cellSize}`;
+      case "wildcard":
+        return `wildcard:${this.layout.cellSize}`;
+      case "burnout":
+        return `burnout:${cell.tileType}:${cell.hp}:${cell.maxHp}:${this.layout.cellSize}`;
+      case "island":
+        return `island:${cell.hp}:${cell.maxHp}:${this.layout.cellSize}`;
+    }
+  }
+
+  private destroyCellView(view: CellView): void {
+    if (view.specialTween) {
+      view.specialTween.stop();
+    }
+
+    view.container.destroy();
   }
 
   private renderChain(path: Position[]): void {
@@ -579,15 +669,15 @@ export class GameScene extends Phaser.Scene {
         if (view) {
           this.cellViews.delete(cell.uid);
           await tweenAsync(this, {
-            targets: view,
-            y: view.y - this.layout.cellSize * 0.1,
+            targets: view.container,
+            y: view.container.y - this.layout.cellSize * 0.1,
             alpha: 0,
             scaleX: 0.18,
             scaleY: 0.18,
             duration: 90,
             ease: "Back.In",
           });
-          view.destroy();
+          this.destroyCellView(view);
         }
       }
 
@@ -600,7 +690,7 @@ export class GameScene extends Phaser.Scene {
         const view = this.cellViews.get(terminalCell.uid);
         if (view) {
           await tweenAsync(this, {
-            targets: view,
+            targets: view.container,
             scaleX: 1.12,
             scaleY: 1.12,
             duration: 90,
@@ -629,7 +719,7 @@ export class GameScene extends Phaser.Scene {
       const point = this.cellToWorld(movement.to);
       animations.push(
         tweenAsync(this, {
-          targets: view,
+          targets: view.container,
           x: point.x,
           y: point.y,
           duration: 130 + Math.abs(movement.to.row - movement.from.row) * 55,
@@ -639,31 +729,31 @@ export class GameScene extends Phaser.Scene {
     }
 
     for (const spawn of result.spawns) {
-      const cell = findCellByUid(nextSnapshot, spawn.uid);
+      const cell = nextSnapshot.grid[spawn.to.row]?.[spawn.to.col];
       if (!cell) {
         continue;
       }
 
       const point = this.cellToWorld(spawn.to);
-      const container = this.createCellContainer(cell, spawn.to, false);
-      this.boardContainer.add(container);
-      this.cellViews.set(cell.uid, container);
+      const view = this.createCellView(cell, spawn.to, false);
+      this.boardContainer.add(view.container);
+      this.cellViews.set(cell.uid, view);
 
       if (cell.kind === "tile") {
-        container.y = this.layout.boardY - this.layout.cellSize * 0.8;
+        view.container.y = this.layout.boardY - this.layout.cellSize * 0.8;
         animations.push(
           tweenAsync(this, {
-            targets: container,
+            targets: view.container,
             y: point.y,
             duration: 210 + spawn.to.row * 22,
             ease: "Bounce.Out",
           })
         );
       } else {
-        container.setAlpha(0).setScale(0.2);
+        view.container.setAlpha(0).setScale(0.2);
         animations.push(
           tweenAsync(this, {
-            targets: container,
+            targets: view.container,
             alpha: 1,
             scaleX: 1,
             scaleY: 1,
@@ -1014,18 +1104,6 @@ export class GameScene extends Phaser.Scene {
     }
     this.layoutDebugButton();
   }
-}
-
-function findCellByUid(snapshot: BoardSnapshot, uid: number): NonNullable<BoardCell> | null {
-  for (const row of snapshot.grid) {
-    for (const cell of row) {
-      if (cell?.uid === uid) {
-        return cell;
-      }
-    }
-  }
-
-  return null;
 }
 
 function isTerminalCell(cell: BoardCell): boolean {

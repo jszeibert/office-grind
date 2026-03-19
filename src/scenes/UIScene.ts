@@ -27,6 +27,7 @@ interface StatePayload {
 export class UIScene extends Phaser.Scene {
   private layout: LayoutPayload | null = null;
   private state: StatePayload | null = null;
+  private gameScene: GameScene | null = null;
   private panelGraphics!: Phaser.GameObjects.Graphics;
   private titleText!: Phaser.GameObjects.Text;
   private subtitleText!: Phaser.GameObjects.Text;
@@ -46,6 +47,7 @@ export class UIScene extends Phaser.Scene {
   }
 
   create(): void {
+    this.cleanupGameSceneListeners();
     this.panelGraphics = this.add.graphics().setDepth(40);
     this.titleText = this.add
       .text(0, 0, "OFFICE GRIND", {
@@ -71,10 +73,30 @@ export class UIScene extends Phaser.Scene {
     this.taskLabelTexts = NORMAL_TILE_KINDS.map(() => this.makeText(41, 18, true));
     this.taskValueTexts = NORMAL_TILE_KINDS.map(() => this.makeText(41, 18, true));
 
-    const gameScene = this.scene.get(SCENE_KEYS.game) as GameScene;
-    gameScene.events.on("layoutChanged", this.onLayoutChanged, this);
-    gameScene.events.on("stateChanged", this.onStateChanged, this);
-    gameScene.syncUi();
+    this.gameScene = this.scene.get(SCENE_KEYS.game) as GameScene;
+    this.gameScene.events.on("layoutChanged", this.onLayoutChanged, this);
+    this.gameScene.events.on("stateChanged", this.onStateChanged, this);
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, this.handleShutdown, this);
+    this.events.once(Phaser.Scenes.Events.DESTROY, this.handleDestroy, this);
+    this.gameScene.syncUi();
+  }
+
+  private handleShutdown(): void {
+    this.cleanupGameSceneListeners();
+  }
+
+  private handleDestroy(): void {
+    this.cleanupGameSceneListeners();
+  }
+
+  private cleanupGameSceneListeners(): void {
+    if (!this.gameScene) {
+      return;
+    }
+
+    this.gameScene.events.off("layoutChanged", this.onLayoutChanged, this);
+    this.gameScene.events.off("stateChanged", this.onStateChanged, this);
+    this.gameScene = null;
   }
 
   private makeText(depth: number, fontSize = 20, bold = false): Phaser.GameObjects.Text {

@@ -72,6 +72,9 @@ export interface CommitResult {
   spawns: Array<{ uid: number; to: Position }>;
 }
 
+type MovementRecord = { uid: number; from: Position; to: Position };
+type SpawnRecord = { uid: number; to: Position };
+
 const FALLING_KINDS = new Set<NonNullable<BoardCell>["kind"]>(["tile", "wildcard"]);
 
 export class BoardState {
@@ -146,6 +149,8 @@ export class BoardState {
   }
 
   createSnapshot(): BoardSnapshot {
+    const islandCell = this.findIslandCell();
+
     return {
       cols: this.cols,
       rows: this.rows,
@@ -159,12 +164,11 @@ export class BoardState {
       stats: { ...this.statsByType },
       burnoutCount: this.burnoutCount,
       islandActive: this.islandActive,
-      islandHp: this.findIslandHp(),
+      islandHp: islandCell?.hp ?? null,
     };
   }
 
   commitChain(path: Position[]): CommitResult {
-    const beforePositions = this.captureCellPositions();
     const heroBefore = { ...this.hero };
     const last = path[path.length - 1];
     const lastCell = last ? this.getCell(last.row, last.col) : null;
@@ -173,6 +177,9 @@ export class BoardState {
 
     let burnoutDefeated = false;
     let islandSpawned = false;
+    let levelComplete = false;
+    const movements: MovementRecord[] = [];
+    const spawns: SpawnRecord[] = [];
     this.moves += 1;
     this.longestChain = Math.max(this.longestChain, chainPositions.length);
 
@@ -211,41 +218,25 @@ export class BoardState {
       lastCell.hp -= chainPositions.length;
       if (lastCell.hp <= 0) {
         this.grid[terminalPosition.row][terminalPosition.col] = null;
+        this.islandActive = false;
+        levelComplete = true;
       }
     }
 
     this.hero =
       chainPositions.length > 0 ? { ...chainPositions[chainPositions.length - 1] } : heroBefore;
 
-    this.applyGravity();
+    this.applyGravity(movements);
 
-    if (chainPositions.length >= WILDCARD_CHAIN_THRESHOLD) {
-      this.spawnWildcard();
+    if (!levelComplete && chainPositions.length >= WILDCARD_CHAIN_THRESHOLD) {
+      this.spawnWildcard(spawns);
     }
 
-    if (this.burnoutCount === 0 && !this.islandActive) {
-      islandSpawned = this.spawnIsland();
+    if (!levelComplete && this.burnoutCount === 0 && !this.islandActive) {
+      islandSpawned = this.spawnIsland(spawns);
     }
 
-    this.fillEmptyCells();
-
-    const afterPositions = this.captureCellPositions();
-    const movements: Array<{ uid: number; from: Position; to: Position }> = [];
-    const spawns: Array<{ uid: number; to: Position }> = [];
-
-    for (const [uid, to] of afterPositions.entries()) {
-      const from = beforePositions.get(uid);
-      if (!from) {
-        spawns.push({ uid, to });
-        continue;
-      }
-
-      if (from.row !== to.row || from.col !== to.col) {
-        movements.push({ uid, from, to });
-      }
-    }
-
-    const levelComplete = this.islandActive && this.findIslandHp() === null;
+    this.fillEmptyCells(spawns);
     const gameOver = this.hp <= 0;
 
     return {
@@ -310,7 +301,7 @@ export class BoardState {
     this.hp = Math.max(0, Math.min(MAX_HP, this.hp + delta));
   }
 
-  private applyGravity(): void {
+  private applyGravity(movements: MovementRecord[]): void {
     for (let col = 0; col < this.cols; col += 1) {
       let segmentBottom = this.rows - 1;
 
@@ -325,30 +316,45 @@ export class BoardState {
           segmentTop -= 1;
         }
 
-        this.collapseSegment(col, segmentTop + 1, segmentBottom);
+        this.collapseSegment(col, segmentTop + 1, segmentBottom, movements);
         segmentBottom = segmentTop - 1;
       }
     }
   }
 
-  private collapseSegment(col: number, topRow: number, bottomRow: number): void {
-    const fallingCells: BoardCell[] = [];
+  private collapseSegment(
+    col: number,
+    topRow: number,
+    bottomRow: number,
+    movements: MovementRecord[]
+  ): void {
+    const fallingCells: Array<{ cell: Exclude<BoardCell, null>; fromRow: number }> = [];
 
     for (let row = bottomRow; row >= topRow; row -= 1) {
       const cell = this.grid[row][col];
       if (cell && FALLING_KINDS.has(cell.kind)) {
-        fallingCells.push(cell);
+        fallingCells.push({ cell, fromRow: row });
       }
     }
 
     let pointer = 0;
     for (let row = bottomRow; row >= topRow; row -= 1) {
-      this.grid[row][col] = pointer < fallingCells.length ? fallingCells[pointer] : null;
+      const nextCell = pointer < fallingCells.length ? fallingCells[pointer] : null;
+      this.grid[row][col] = nextCell?.cell ?? null;
+
+      if (nextCell && nextCell.fromRow !== row) {
+        movements.push({
+          uid: nextCell.cell.uid,
+          from: { row: nextCell.fromRow, col },
+          to: { row, col },
+        });
+      }
+
       pointer += 1;
     }
   }
 
-  private fillEmptyCells(): void {
+  private fillEmptyCells(spawns: SpawnRecord[]): void {
     for (let row = 0; row < this.rows; row += 1) {
       for (let col = 0; col < this.cols; col += 1) {
         if (this.isHeroPosition(row, col)) {
@@ -357,34 +363,40 @@ export class BoardState {
         }
 
         if (this.grid[row][col] === null) {
-          this.grid[row][col] = this.createNormalTile();
+          const cell = this.createNormalTile();
+          this.grid[row][col] = cell;
+          spawns.push({ uid: cell.uid, to: { row, col } });
         }
       }
     }
   }
 
-  private spawnWildcard(): void {
+  private spawnWildcard(spawns: SpawnRecord[]): void {
     const position = this.pickRandomReplaceableCell();
     if (!position) {
       return;
     }
 
-    this.grid[position.row][position.col] = { uid: this.nextCellUid(), kind: "wildcard" };
+    const cell: WildcardCell = { uid: this.nextCellUid(), kind: "wildcard" };
+    this.grid[position.row][position.col] = cell;
+    spawns.push({ uid: cell.uid, to: { ...position } });
   }
 
-  private spawnIsland(): boolean {
+  private spawnIsland(spawns: SpawnRecord[]): boolean {
     const position = this.pickRandomReplaceableCell();
     if (!position) {
       return false;
     }
 
-    this.grid[position.row][position.col] = {
+    const cell: IslandCell = {
       uid: this.nextCellUid(),
       kind: "island",
       hp: this.level.islandHp,
       maxHp: this.level.islandHp,
     };
+    this.grid[position.row][position.col] = cell;
     this.islandActive = true;
+    spawns.push({ uid: cell.uid, to: { ...position } });
     return true;
   }
 
@@ -410,21 +422,6 @@ export class BoardState {
     return candidates[Math.floor(Math.random() * candidates.length)];
   }
 
-  private captureCellPositions(): Map<number, Position> {
-    const positions = new Map<number, Position>();
-
-    for (let row = 0; row < this.rows; row += 1) {
-      for (let col = 0; col < this.cols; col += 1) {
-        const cell = this.grid[row][col];
-        if (cell) {
-          positions.set(cell.uid, { row, col });
-        }
-      }
-    }
-
-    return positions;
-  }
-
   private nextCellUid(): number {
     const uid = this.nextUid;
     this.nextUid += 1;
@@ -440,16 +437,15 @@ export class BoardState {
     return Boolean(cell && (cell.kind === "burnout" || cell.kind === "island"));
   }
 
-  private findIslandHp(): number | null {
+  private findIslandCell(): IslandCell | null {
     for (const row of this.grid) {
       for (const cell of row) {
         if (cell?.kind === "island") {
-          return cell.hp;
+          return cell;
         }
       }
     }
 
-    this.islandActive = false;
     return null;
   }
 }

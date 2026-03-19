@@ -5,6 +5,7 @@ export class ChainManager {
   private readonly board: BoardState;
   private path: Position[] = [];
   private requiredKind: TileKind | null = null;
+  private pendingColorSwitch = false;
 
   constructor(board: BoardState) {
     this.board = board;
@@ -17,6 +18,7 @@ export class ChainManager {
   clear(): void {
     this.path = [];
     this.requiredKind = null;
+    this.pendingColorSwitch = false;
   }
 
   start(position: Position): boolean {
@@ -36,6 +38,7 @@ export class ChainManager {
 
     this.path = [{ ...position }];
     this.requiredKind = cell.tileType;
+    this.pendingColorSwitch = false;
     return true;
   }
 
@@ -59,9 +62,7 @@ export class ChainManager {
     const previous = this.path[this.path.length - 2];
     if (previous && previous.row === position.row && previous.col === position.col) {
       this.path.pop();
-      if (this.path.length === 0) {
-        this.requiredKind = null;
-      }
+      this.rebuildChainRequirements();
       return true;
     }
 
@@ -80,6 +81,7 @@ export class ChainManager {
     }
 
     this.path.push({ ...position });
+    this.updateRequirementsAfterAdd(candidate);
     return true;
   }
 
@@ -94,13 +96,60 @@ export class ChainManager {
 
     switch (cell.kind) {
       case "tile":
-        return cell.tileType === this.requiredKind;
+        return this.pendingColorSwitch || cell.tileType === this.requiredKind;
       case "wildcard":
         return this.path.length >= 1;
       case "burnout":
-        return this.path.length >= 1 && cell.tileType === this.requiredKind;
+        return (
+          this.path.length >= 1 && (this.pendingColorSwitch || cell.tileType === this.requiredKind)
+        );
       case "island":
         return this.path.length >= 1;
+    }
+  }
+
+  private updateRequirementsAfterAdd(cell: BoardCell): void {
+    if (!cell) {
+      return;
+    }
+
+    switch (cell.kind) {
+      case "wildcard":
+        this.pendingColorSwitch = true;
+        break;
+      case "tile":
+      case "burnout":
+        if (this.pendingColorSwitch) {
+          this.requiredKind = cell.tileType;
+          this.pendingColorSwitch = false;
+        }
+        break;
+      case "island":
+        this.pendingColorSwitch = false;
+        break;
+    }
+  }
+
+  private rebuildChainRequirements(): void {
+    if (this.path.length === 0) {
+      this.requiredKind = null;
+      this.pendingColorSwitch = false;
+      return;
+    }
+
+    const firstCell = this.board.getCell(this.path[0].row, this.path[0].col);
+    if (!firstCell || firstCell.kind !== "tile") {
+      this.requiredKind = null;
+      this.pendingColorSwitch = false;
+      return;
+    }
+
+    this.requiredKind = firstCell.tileType;
+    this.pendingColorSwitch = false;
+
+    for (let index = 1; index < this.path.length; index += 1) {
+      const cell = this.board.getCell(this.path[index].row, this.path[index].col);
+      this.updateRequirementsAfterAdd(cell);
     }
   }
 }

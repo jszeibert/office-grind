@@ -64,7 +64,7 @@ export function getCellBaseFrame(cell: BoardCell): string | null {
     case "tile":
       return TILE_FILLED_FRAMES[cell.tileType];
     case "wildcard":
-      return "tile_orange_blank";
+      return null;
     case "burnout":
       return TILE_COLOR_FRAMES[cell.tileType];
     case "island":
