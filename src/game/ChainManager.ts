@@ -22,12 +22,11 @@ export class ChainManager {
   }
 
   start(position: Position): boolean {
-    const hero = this.board.getHero();
     const cell = this.board.getCell(position.row, position.col);
 
     if (
       !this.board.inBounds(position.row, position.col) ||
-      !this.board.isAdjacent(hero, position)
+      this.board.isHeroPosition(position.row, position.col)
     ) {
       return false;
     }
