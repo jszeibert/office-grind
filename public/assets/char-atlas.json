@@ -1,0 +1,74 @@
+{
+  "frames": {
+    "front_right": {
+      "frame": { "x": 0, "y": 0, "w": 341, "h": 341 },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": { "x": 0, "y": 0, "w": 341, "h": 341 },
+      "sourceSize": { "w": 341, "h": 341 }
+    },
+    "front": {
+      "frame": { "x": 341, "y": 0, "w": 341, "h": 341 },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": { "x": 0, "y": 0, "w": 341, "h": 341 },
+      "sourceSize": { "w": 341, "h": 341 }
+    },
+    "front_left": {
+      "frame": { "x": 682, "y": 0, "w": 341, "h": 341 },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": { "x": 0, "y": 0, "w": 341, "h": 341 },
+      "sourceSize": { "w": 341, "h": 341 }
+    },
+    "right": {
+      "frame": { "x": 0, "y": 341, "w": 341, "h": 341 },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": { "x": 0, "y": 0, "w": 341, "h": 341 },
+      "sourceSize": { "w": 341, "h": 341 }
+    },
+    "idle": {
+      "frame": { "x": 341, "y": 341, "w": 341, "h": 341 },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": { "x": 0, "y": 0, "w": 341, "h": 341 },
+      "sourceSize": { "w": 341, "h": 341 }
+    },
+    "left": {
+      "frame": { "x": 682, "y": 341, "w": 341, "h": 341 },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": { "x": 0, "y": 0, "w": 341, "h": 341 },
+      "sourceSize": { "w": 341, "h": 341 }
+    },
+    "back_right": {
+      "frame": { "x": 0, "y": 682, "w": 341, "h": 341 },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": { "x": 0, "y": 0, "w": 341, "h": 341 },
+      "sourceSize": { "w": 341, "h": 341 }
+    },
+    "back": {
+      "frame": { "x": 341, "y": 682, "w": 341, "h": 341 },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": { "x": 0, "y": 0, "w": 341, "h": 341 },
+      "sourceSize": { "w": 341, "h": 341 }
+    },
+    "back_left": {
+      "frame": { "x": 682, "y": 682, "w": 341, "h": 341 },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": { "x": 0, "y": 0, "w": 341, "h": 341 },
+      "sourceSize": { "w": 341, "h": 341 }
+    }
+  },
+  "meta": {
+    "app": "Office Grind",
+    "image": "char.png",
+    "format": "RGBA8888",
+    "size": { "w": 1024, "h": 1024 },
+    "scale": "1"
+  }
+}
