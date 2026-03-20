@@ -1,5 +1,5 @@
 import Phaser from "phaser";
-import { SCENE_KEYS } from "@/constants";
+import { GAME_VERSION, SCENE_KEYS } from "@/constants";
 
 export class StartScene extends Phaser.Scene {
   private selectedCharacter: "char" | "char-female" = "char";
@@ -134,6 +134,14 @@ export class StartScene extends Phaser.Scene {
 
     this.input.keyboard?.once("keydown-SPACE", start);
     this.input.keyboard?.once("keydown-ENTER", start);
+
+    this.add
+      .text(width - 16, height - 16, `v${GAME_VERSION}`, {
+        fontFamily: "Trebuchet MS",
+        fontSize: "14px",
+        color: "#8e6d5a",
+      })
+      .setOrigin(1, 1);
   }
 
   private createCharacterOption(

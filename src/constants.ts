@@ -1,5 +1,8 @@
 import type { BoardCell } from "@/game/BoardState";
 
+declare const __APP_VERSION__: string;
+export const GAME_VERSION: string = __APP_VERSION__;
+
 export const SCENE_KEYS = {
   boot: "BootScene",
   start: "StartScene",
