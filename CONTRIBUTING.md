@@ -1,63 +1,63 @@
 # Contributing
 
-Schön, dass du mitentwickeln willst! Hier steht, wie du das Projekt lokal einrichtest und loslegen kannst.
+Great that you want to contribute! Here is how to set up the project locally and get started.
 
-## Voraussetzungen
+## Prerequisites
 
-- [Visual Studio Code](https://code.visualstudio.com/) mit der Extension **Dev Containers** (`ms-vscode-remote.remote-containers`)
-- [Docker Desktop](https://www.docker.com/products/docker-desktop/) (oder eine andere Docker-kompatible Runtime)
-- Ein GitHub-Account, um das Repo zu forken/klonen
+- [Visual Studio Code](https://code.visualstudio.com/) with the **Dev Containers** extension (`ms-vscode-remote.remote-containers`)
+- [Docker Desktop](https://www.docker.com/products/docker-desktop/) (or any other Docker-compatible runtime)
+- A GitHub account to fork/clone the repo
 
-Mehr brauchst du nicht — Node.js, npm und alle Tools werden automatisch im Dev-Container bereitgestellt.
+That is all you need — Node.js, npm and all other tools are provided automatically inside the dev container.
 
-## Projekt einrichten
+## Project setup
 
-1. **Repository klonen**
+1. **Clone the repository**
 
    ```bash
    git clone https://github.com/jszeibert/office-grind.git
    cd office-grind
    ```
 
-2. **In VS Code öffnen**
+2. **Open in VS Code**
 
    ```bash
    code .
    ```
 
-3. **Dev-Container starten**
+3. **Start the dev container**
 
-   VS Code erkennt die `.devcontainer/devcontainer.json` automatisch und zeigt unten rechts eine Benachrichtigung:
+   VS Code detects the `.devcontainer/devcontainer.json` automatically and shows a notification in the bottom-right corner:
 
    > _"Folder contains a Dev Container configuration file. Reopen folder to develop in a container?"_
 
-   Klicke auf **„Reopen in Container"** (oder öffne die Command Palette mit `Ctrl+Shift+P` → _Dev Containers: Reopen in Container_).
+   Click **"Reopen in Container"** (or open the Command Palette with `Ctrl+Shift+P` → _Dev Containers: Reopen in Container_).
 
-   Der Container basiert auf einem Node 22 / TypeScript Image. Beim ersten Start wird automatisch `npm install` ausgeführt.
+   The container is based on a Node 22 / TypeScript image. On first launch `npm install` runs automatically.
 
-4. **Fertig!** Du bist jetzt im Container und kannst sofort loslegen.
+4. **Done!** You are now inside the container and ready to go.
 
-## Entwicklungsserver starten
+## Start the dev server
 
 ```bash
 npm run dev
 ```
 
-Das startet den Vite Dev-Server auf **Port 5173**. VS Code leitet den Port automatisch weiter und öffnet das Spiel im Browser.
+This starts the Vite dev server on **port 5173**. VS Code automatically forwards the port and opens the game in your browser.
 
-Der Dev-Server unterstützt Hot Module Replacement (HMR) — Änderungen am Code werden sofort im Browser sichtbar, ohne manuelles Neuladen.
+The dev server supports Hot Module Replacement (HMR) — code changes are reflected in the browser instantly without a manual reload.
 
-## Weitere Befehle
+## Available commands
 
-| Befehl              | Beschreibung                                     |
-| ------------------- | ------------------------------------------------ |
-| `npm run dev`       | Vite Dev-Server starten (Port 5173)              |
-| `npm run build`     | TypeScript-Check + Production-Build nach `dist/` |
-| `npm run typecheck` | Nur TypeScript-Typprüfung (ohne Build)           |
-| `npm run preview`   | Gebaute Version lokal anschauen                  |
+| Command             | Description                                     |
+| ------------------- | ----------------------------------------------- |
+| `npm run dev`       | Start the Vite dev server (port 5173)           |
+| `npm run build`     | TypeScript check + production build to `dist/`  |
+| `npm run typecheck` | TypeScript type-checking only (no build output) |
+| `npm run preview`   | Preview the built version locally               |
 
 ## Workflow
 
-- Entwicklung findet auf Feature-Branches statt.
-- Pull Requests gegen `main` lösen automatisch den **Build Game**-Check aus (TypeScript + Vite Build).
-- Merges auf `main` triggern den **Publish Game**-Workflow, der das Spiel auf GitHub Pages deployed.
+- Development happens on feature branches.
+- Pull requests against `main` automatically trigger the **Build Game** check (TypeScript + Vite build).
+- Merges to `main` trigger the **Publish Game** workflow which deploys the game to GitHub Pages.

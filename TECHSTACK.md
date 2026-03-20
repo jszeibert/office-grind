@@ -1,67 +1,67 @@
-# Tech-Stack & Projektstruktur
+# Tech Stack & Project Structure
 
-## Tech-Stack
+## Tech Stack
 
-| Technologie                    | Version | Zweck                        |
+| Technology                     | Version | Purpose                      |
 | ------------------------------ | ------- | ---------------------------- |
-| [Phaser 3](https://phaser.io/) | ^3.88   | Game-Engine (Canvas / WebGL) |
-| TypeScript                     | ^5.7    | Sprache                      |
-| Vite                           | ^6.2    | Build-Tool & Dev-Server      |
+| [Phaser 3](https://phaser.io/) | ^3.88   | Game engine (Canvas / WebGL) |
+| TypeScript                     | ^5.7    | Language                     |
+| Vite                           | ^6.2    | Build tool & dev server      |
 
-## Wie Phaser funktioniert (Kurzfassung)
+## How Phaser works (in brief)
 
-Phaser ist eine 2D-Game-Engine für den Browser. Das Grundprinzip:
+Phaser is a 2D game engine for the browser. The core concepts:
 
-- **Game:** Das zentrale Objekt, das den Render-Loop und die Scene-Verwaltung steuert.
-- **Scenes:** Eigenständige Zustände des Spiels (z.B. Startbildschirm, Spielfeld, Game Over). Jede Scene hat Lifecycle-Methoden: `preload()` (Assets laden), `create()` (Objekte aufbauen), `update()` (Frame-Loop).
-- **Game Objects:** Sprites, Text, Grafiken — alles, was auf dem Bildschirm gezeichnet wird.
-- **Input:** Phaser verarbeitet Maus-/Touch-Events und stellt sie über `this.input` bereit.
+- **Game:** The central object that drives the render loop and manages scenes.
+- **Scenes:** Independent game states (e.g. start screen, game board, game over). Each scene has lifecycle methods: `preload()` (load assets), `create()` (set up objects), `update()` (frame loop).
+- **Game Objects:** Sprites, text, graphics — everything drawn on screen.
+- **Input:** Phaser processes mouse/touch events and exposes them via `this.input`.
 
-In Office Grind nutzen wir Phaser primär für Rendering, Sprite-Animationen und Input-Handling. Die Spiellogik (Board, Ketten, Scoring) liegt bewusst in eigenen TypeScript-Klassen, getrennt von Phaser.
+In Office Grind we use Phaser primarily for rendering, sprite animations and input handling. The game logic (board, chains, scoring) lives in dedicated TypeScript classes, separate from Phaser.
 
-## Projektstruktur
+## Project structure
 
 ```
 office-grind/
-├── index.html                 ← Einstiegspunkt (lädt src/main.ts)
+├── index.html                 ← Entry point (loads src/main.ts)
 ├── package.json
 ├── tsconfig.json
 ├── vite.config.ts
 ├── public/
-│   └── assets/                ← Spritesheets & Atlas-JSON-Dateien
+│   └── assets/                ← Spritesheets & atlas JSON files
 │       ├── char-atlas.json
 │       └── tiles-atlas.json
 └── src/
-    ├── main.ts                ← Phaser-Game-Konfiguration & Start
-    ├── constants.ts           ← Spielkonstanten (HP, Scoring, Tile-Typen)
+    ├── main.ts                ← Phaser game configuration & bootstrap
+    ├── constants.ts           ← Game constants (HP, scoring, tile types)
     ├── game/
-    │   ├── BoardState.ts      ← Grid-Logik, Schwerkraft, Commit
-    │   ├── ChainManager.ts    ← Ketten-Validierung & Aufbau
-    │   ├── SpawnManager.ts    ← Tile-Spawn-Gewichtung
-    │   └── RunSummary.ts      ← Statistiken pro Durchlauf
+    │   ├── BoardState.ts      ← Grid logic, gravity, commit
+    │   ├── ChainManager.ts    ← Chain validation & building
+    │   ├── SpawnManager.ts    ← Tile spawn weighting
+    │   └── RunSummary.ts      ← Per-run statistics
     ├── levels/
-    │   └── LevelConfig.ts     ← Level-Definitionen (Grid-Größe, Burnouts, …)
+    │   └── LevelConfig.ts     ← Level definitions (grid size, burnouts, …)
     └── scenes/
-        ├── BootScene.ts       ← Asset-Preloading
-        ├── StartScene.ts      ← Startbildschirm / Charakterwahl
-        ├── GameScene.ts       ← Hauptspiel (Board-Rendering, Input, Animationen)
-        ├── UIScene.ts         ← HUD-Overlay (HP, Score, Stats)
-        ├── GameOverScene.ts   ← Game-Over-Bildschirm
-        ├── VictoryScene.ts    ← Level-Abschluss / Endscreen
-        └── summarySceneUtils.ts ← Gemeinsame Hilfsfunktionen für Summary-Screens
+        ├── BootScene.ts       ← Asset preloading
+        ├── StartScene.ts      ← Start screen / character selection
+        ├── GameScene.ts       ← Main gameplay (board rendering, input, animations)
+        ├── UIScene.ts         ← HUD overlay (HP, score, stats)
+        ├── GameOverScene.ts   ← Game-over screen
+        ├── VictoryScene.ts    ← Level completion / end screen
+        └── summarySceneUtils.ts ← Shared helpers for summary screens
 ```
 
-## Architektur-Überblick
+## Architecture overview
 
-Die Codebasis trennt **Spiellogik** und **Darstellung**:
+The codebase separates **game logic** from **presentation**:
 
-- **`src/game/`** enthält die reine Logik (Board, Ketten, Spawning). Diese Klassen haben keine Abhängigkeit zu Phaser und könnten theoretisch auch ohne Engine laufen.
-- **`src/scenes/`** enthält die Phaser-Scenes, die für Rendering, Animation und User-Input zuständig sind. Sie nutzen die Game-Klassen als Datenquelle.
-- **`src/levels/`** definiert die Level-Konfigurationen (Grid-Größe, erlaubte Tile-Typen, Anzahl Burnouts, Story-Texte).
+- **`src/game/`** contains pure logic (board, chains, spawning). These classes have no dependency on Phaser and could theoretically run without the engine.
+- **`src/scenes/`** contains the Phaser scenes responsible for rendering, animation and user input. They consume the game classes as data sources.
+- **`src/levels/`** defines the level configurations (grid size, allowed tile types, number of burnouts, story text).
 
-Der typische Ablauf pro Spielzug:
+Typical flow per turn:
 
-1. `GameScene` empfängt Pointer-Events (Maus/Touch)
-2. `ChainManager` validiert und baut die Kette auf
-3. `BoardState.commitChain()` verarbeitet die Kette (Score, HP, Schwerkraft, Nachfüllung)
-4. `GameScene` animiert das Ergebnis (Tile-Collection, Held-Bewegung, Gravity-Drop)
+1. `GameScene` receives pointer events (mouse/touch)
+2. `ChainManager` validates and builds the chain
+3. `BoardState.commitChain()` processes the chain (score, HP, gravity, refill)
+4. `GameScene` animates the result (tile collection, hero movement, gravity drop)

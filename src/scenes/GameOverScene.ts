@@ -64,22 +64,22 @@ export class GameOverScene extends Phaser.Scene {
       LEVELS[Math.max(0, Math.min(this.summary.reachedLevel - 1, LEVELS.length - 1))];
     buildSummaryScene(this, {
       title: "BURNOUT",
-      subtitle: "Der Job hat dich erwischt. Zeit fuer eine neue Bewerbung.",
+      subtitle: "The job got you. Time for a new application.",
       cardRows: [
-        { label: "DEIN SCORE", value: `${this.summary.totalScore}` },
+        { label: "YOUR SCORE", value: `${this.summary.totalScore}` },
         { label: "HIGHSCORE", value: `${highScore}` },
         {
-          label: "LEVEL ERREICHT",
+          label: "LEVEL REACHED",
           value: reachedLevel
             ? `${this.summary.reachedLevel} · ${reachedLevel.title}`
             : "1 · Internship",
         },
-        { label: "LEVEL GESCHAFFT", value: `${this.summary.clearedLevels}` },
-        { label: "ZUEGE", value: `${this.summary.totalMoves}` },
+        { label: "LEVELS CLEARED", value: `${this.summary.clearedLevels}` },
+        { label: "MOVES", value: `${this.summary.totalMoves}` },
         { label: "LONGEST CHAIN", value: `${this.summary.longestChain}` },
       ],
-      panelTitle: "Aufgaben ueber alle Level",
-      buttonLabel: "Bewerbung auf einen neuen Job",
+      panelTitle: "Tasks across all levels",
+      buttonLabel: "Apply for a new job",
       characterKey: this.characterKey,
       characterScale: 0.35,
       summary: this.summary,

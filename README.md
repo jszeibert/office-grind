@@ -1,47 +1,47 @@
 # Office Grind 💼
 
-> Ein Match-3-Puzzlespiel rund um den Büroalltag — inspiriert von einer Spielidee meiner Frau und unser gemeinsames erstes Software-Entwicklungsprojekt.
+> A browser-based match-3 puzzle game about office life — inspired by a game from my wife and our first software development project together.
 
-## Worum geht's?
+## What is it?
 
-Du steuerst einen Büroangestellten durch ein Kachelgitter und verbindest gleichfarbige Aufgaben zu Ketten, um deine Energie (HP) zu managen. Besiege Burnouts, halte durch — und erreiche die wohlverdiente Vacation Island.
+You control an office worker on a tile grid, connecting matching tasks into chains to manage your energy (HP). Defeat burnouts, hang in there — and reach the well-deserved Vacation Island.
 
-Die Story folgt deinem Werdegang im Unternehmen: Praktikant → Junior → Senior. Zwischen den Levels gönnst du dir einen Urlaub. Wenn deine HP auf null fallen, hat der Burnout gewonnen.
+The story follows your career path: Intern → Junior → Senior. Between levels you treat yourself to a vacation. If your HP drops to zero, burnout wins.
 
-## Spielen
+## Play
 
-🎮 **[Jetzt spielen](https://jszeibert.github.io/office-grind/)**
+🎮 **[Play now](https://jszeibert.github.io/office-grind/)**
 
-Das Spiel läuft komplett im Browser (Desktop & Mobile).
+Runs entirely in the browser (desktop & mobile).
 
-## Hintergrund
+## Background
 
-Die Grundidee für Office Grind stammt von meiner Frau — ein kleines Brettspiel-Konzept mit Büro-Thema und Match-3-Mechanik. Daraus ist dieses Projekt entstanden: unser gemeinsames erstes Softwareprojekt, bei dem wir zusammen Spieldesign, Grafik und Code entwickeln.
+The original idea for Office Grind came from my wife — a small board-game concept with an office theme and match-3 mechanics. This project grew out of that: our first software project together, where we collaborate on game design, art and code.
 
-## Spielmechanik im Überblick
+## Gameplay overview
 
-- **Grid:** Kachelgitter (6×6 bis 10×10), Kacheln fallen per Schwerkraft nach.
-- **Ketten:** Verbinde benachbarte gleichfarbige Tiles durch Ziehen. Wildcards (🍪) erlauben Farbwechsel.
-- **HP:** Manche Tiles kosten Energie (📧 Emails, 👥 Meetings, 📁 Filing), andere heilen (☕ Coffee, 💬 Socialising, 🚽 Bathroom).
-- **Burnout 🔥:** Gegner mit HP-Balken — besiege sie durch Ketten, die an ihnen enden.
-- **Vacation Island 🏝️:** Erscheint nach allen Burnouts. Wenn erreicht → Level geschafft!
-- **Scoring:** Kettenlänge² × 10 Punkte.
+- **Grid:** Tile grid (6×6 to 10×10), tiles drop down with gravity.
+- **Chains:** Connect adjacent matching tiles by dragging. Wildcards (🍪) allow color switches.
+- **HP:** Some tiles drain energy (📧 Emails, 👥 Meetings, 📁 Filing), others heal (☕ Coffee, 💬 Socialising, 🚽 Bathroom).
+- **Burnout 🔥:** Enemies with an HP bar — defeat them with chains that end on them.
+- **Vacation Island 🏝️:** Appears after all burnouts are defeated. Reduce its HP to zero → level complete!
+- **Scoring:** Chain length² × 10 points.
 
-## Level
+## Levels
 
-| Level | Karrierestufe | Grid  | Burnouts |
-| ----- | ------------- | ----- | -------- |
-| 1     | Praktikum     | 6×6   | 1        |
-| 2     | Junior        | 8×8   | 1        |
-| 3     | Senior        | 10×10 | 2        |
+| Level | Career stage | Grid  | Burnouts |
+| ----- | ------------ | ----- | -------- |
+| 1     | Internship   | 6×6   | 1        |
+| 2     | Junior       | 8×8   | 1        |
+| 3     | Senior       | 10×10 | 2        |
 
-## Dokumentation
+## Documentation
 
-| Dokument                           | Inhalt                                                   |
-| ---------------------------------- | -------------------------------------------------------- |
-| [TECHSTACK.md](TECHSTACK.md)       | Projektstruktur, Tech-Stack & wie Phaser funktioniert    |
-| [CONTRIBUTING.md](CONTRIBUTING.md) | Projekt einrichten, Dev-Container starten, mitentwickeln |
+| Document                           | Contents                                                |
+| ---------------------------------- | ------------------------------------------------------- |
+| [TECHSTACK.md](TECHSTACK.md)       | Project structure, tech stack & how Phaser works        |
+| [CONTRIBUTING.md](CONTRIBUTING.md) | Set up the project, start the dev container, contribute |
 
-## Lizenz
+## License
 
-Dieses Projekt ist Open Source. Details folgen.
+This project is open source. Details to follow.

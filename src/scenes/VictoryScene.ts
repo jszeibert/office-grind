@@ -62,18 +62,17 @@ export class VictoryScene extends Phaser.Scene {
     const isNewHighScore = this.summary.totalScore > previousHighScore;
     buildSummaryScene(this, {
       title: "VACATION ISLAND",
-      subtitle:
-        "Du hast alle Level geschafft, alle Burnouts ueberlebt und dir den Urlaub verdient.",
+      subtitle: "You cleared every level, survived all burnouts and earned your vacation.",
       cardRows: [
-        { label: "DEIN SCORE", value: `${this.summary.totalScore}` },
+        { label: "YOUR SCORE", value: `${this.summary.totalScore}` },
         { label: "HIGHSCORE", value: `${highScore}` },
-        { label: "LEVEL GESCHAFFT", value: `${this.summary.clearedLevels}` },
-        { label: "ERLEDIGTE TASKS", value: `${countTasks(this.summary)}` },
-        { label: "ZUEGE", value: `${this.summary.totalMoves}` },
+        { label: "LEVELS CLEARED", value: `${this.summary.clearedLevels}` },
+        { label: "TASKS COMPLETED", value: `${countTasks(this.summary)}` },
+        { label: "MOVES", value: `${this.summary.totalMoves}` },
         { label: "LONGEST CHAIN", value: `${this.summary.longestChain}` },
       ],
-      panelTitle: "Karrierebilanz",
-      buttonLabel: "Noch eine Karriere starten",
+      panelTitle: "Career summary",
+      buttonLabel: "Start another career",
       characterKey: this.characterKey,
       characterScale: 0.33,
       summary: this.summary,

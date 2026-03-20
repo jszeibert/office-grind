@@ -257,9 +257,9 @@ export class GameScene extends Phaser.Scene {
     });
 
     if (result.burnoutDefeated) {
-      this.showMessage("Burnout besiegt. HP voll aufgeladen.");
+      this.showMessage("Burnout defeated. HP fully restored.");
     } else if (result.islandSpawned) {
-      this.showMessage("Vacation Island ist gespawnt.");
+      this.showMessage("Vacation Island has spawned.");
     }
 
     if (result.gameOver) {
@@ -270,7 +270,7 @@ export class GameScene extends Phaser.Scene {
         false
       );
 
-      this.showMessage("Burnout hat dich erwischt.");
+      this.showMessage("Burnout got you.");
       this.time.delayedCall(1000, () => {
         if (this.scene.isActive(SCENE_KEYS.ui)) {
           this.scene.stop(SCENE_KEYS.ui);
@@ -856,10 +856,10 @@ export class GameScene extends Phaser.Scene {
     const objectiveLines =
       overrides?.objectiveLines ??
       (snapshot.burnoutCount > 0
-        ? [`${snapshot.burnoutCount} Burnout offen`, "Burnouts besiegen, dann Insel freischalten"]
+        ? [`${snapshot.burnoutCount} burnout remaining`, "Defeat burnouts to unlock the island"]
         : snapshot.islandActive
-          ? ["Vacation Island aktiv", `Island HP: ${snapshot.islandHp ?? 0}`]
-          : ["Board laeuft", "Kette neben dem Held starten"]);
+          ? ["Vacation Island active", `Island HP: ${snapshot.islandHp ?? 0}`]
+          : ["Board running", "Start a chain next to the hero"]);
 
     const stats = overrides?.stats ?? snapshot.stats;
 
@@ -1035,7 +1035,7 @@ export class GameScene extends Phaser.Scene {
   private showOutroOverlay(): void {
     const nextLevel = this.levelIndex + 1;
     this.showNarrativeOverlay(
-      `${this.board.level.title} geschafft`,
+      `${this.board.level.title} complete`,
       this.board.level.outro,
       this.board.level.outroButtonLabel,
       () => {

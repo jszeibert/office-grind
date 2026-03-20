@@ -23,11 +23,11 @@ export const LEVELS: LevelConfig[] = [
     key: "internship",
     title: "Internship",
     intro:
-      "Endlich ist die Schule vorbei und der erste Job unterschrieben. Die Probezeit beginnt chaotisch: Mails stapeln sich, erste Meetings wirken wichtig, und zwischen Papierkram hoffst du auf Kaffee und genau eine ruhige Toilettenpause.",
+      "School is finally over and you just signed your first job contract. The probation period starts chaotically: emails pile up, first meetings feel important, and between paperwork you hope for coffee and exactly one quiet bathroom break.",
     outro:
-      "Die Probezeit ist geschafft. Du hast dich durch den ersten Stapel Aufgaben gebissen und dir eine kleine Auszeit verdient. Bevor der Ernst richtig losgeht, wartet schon die erste Urlaubsinsel.",
-    introButtonLabel: "Probezeit beginnen",
-    outroButtonLabel: "Ab in den Urlaub",
+      "Probation period passed. You chewed through the first stack of tasks and earned yourself a little break. Before things get serious, the first vacation island is already waiting.",
+    introButtonLabel: "Start probation",
+    outroButtonLabel: "Off to vacation",
     boardCols: 6,
     boardRows: 6,
     burnoutCount: 1,
@@ -46,11 +46,11 @@ export const LEVELS: LevelConfig[] = [
     key: "junior",
     title: "Junior",
     intro:
-      "Willkommen im Junior-Alltag. Jetzt kommen nicht nur mehr Aufgaben, sondern auch mehr Erwartungen: Zwischen Meetings, Plaudereien und Papierstapeln musst du lernen, den Laden zusammenzuhalten, ohne dabei selbst auszubrennen.",
+      "Welcome to the junior grind. Now it is not just more tasks but also more expectations: between meetings, chit-chat and paper piles you need to learn to hold things together without burning out yourself.",
     outro:
-      "Du hast dich im Team festgebissen. Der Schreibtisch ist voller, die Tage laenger, aber du wirkst inzwischen so, als haettest du den Laden im Griff. Die naechste Befoerderung rueckt naeher.",
-    introButtonLabel: "Junior-Alltag starten",
-    outroButtonLabel: "Ab in den Urlaub",
+      "You have found your place on the team. The desk is fuller, the days longer, but you look like someone who has things under control. The next promotion is getting closer.",
+    introButtonLabel: "Start the junior grind",
+    outroButtonLabel: "Off to vacation",
     boardCols: 8,
     boardRows: 8,
     burnoutCount: 1,
@@ -71,11 +71,11 @@ export const LEVELS: LevelConfig[] = [
     key: "senior",
     title: "Senior",
     intro:
-      "Senior zu sein klingt besser, als es sich anfuehlt. Ueberall Meetings, ueberall Verantwortung, und ploetzlich schauen alle zuerst zu dir. Wenn du jetzt noch Zeit fuer Kaffee findest, ist das fast schon Fuehrungsqualitaet.",
+      "Being a senior sounds better than it feels. Meetings everywhere, responsibility everywhere, and suddenly everyone looks at you first. If you still find time for coffee, that is practically leadership material.",
     outro:
-      "Der Senior-Alltag hat dich nicht kleinbekommen. Trotz Burnouts, Meetings und endloser To-do-Listen stehst du noch. Mehr Heldentum braucht dieses Buero nicht mehr, jetzt ist wirklich Feierabend.",
-    introButtonLabel: "Ins Senior-Chaos",
-    outroButtonLabel: "Feierabend",
+      "The senior grind did not break you. Despite burnouts, meetings and endless to-do lists you are still standing. This office does not need more heroics — it is finally time to clock out.",
+    introButtonLabel: "Into the senior chaos",
+    outroButtonLabel: "Clock out",
     boardCols: 10,
     boardRows: 10,
     burnoutCount: 2,

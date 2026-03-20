@@ -92,7 +92,7 @@ export function buildSummaryScene(scene: Phaser.Scene, options: SummarySceneOpti
     ribbon.fillRoundedRect(width / 2 - 116, 168, 232, 42, 18);
     ribbon.strokeRoundedRect(width / 2 - 116, 168, 232, 42, 18);
     scene.add
-      .text(width / 2, 189, "Neuer Highscore!", {
+      .text(width / 2, 189, "New highscore!", {
         fontFamily: "Trebuchet MS",
         fontSize: "22px",
         fontStyle: "bold",
@@ -123,7 +123,7 @@ export function buildSummaryScene(scene: Phaser.Scene, options: SummarySceneOpti
     .setOrigin(0, 0);
 
   scene.add
-    .text(panelX + panelWidth - 24, panelY + 20, `Insgesamt erledigt: ${totalTasks}`, {
+    .text(panelX + panelWidth - 24, panelY + 20, `Total completed: ${totalTasks}`, {
       fontFamily: "Trebuchet MS",
       fontSize: "18px",
       fontStyle: "bold",

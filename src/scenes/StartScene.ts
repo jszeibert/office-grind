@@ -46,9 +46,9 @@ export class StartScene extends Phaser.Scene {
         width / 2,
         216,
         [
-          "Der erste Job ist gefunden, der Schreibtisch noch aufgeraeumt und die Hoffnung gross.",
-          "Doch schon bald wird klar: Zwischen Mails, Meetings und Kaffeedurst ist Urlaub",
-          "kein Luxus, sondern das eigentliche Karriereziel.",
+          "You landed your first job, the desk is still tidy and hopes are high.",
+          "But it quickly becomes clear: between emails, meetings and coffee cravings,",
+          "vacation is not a luxury — it is the real career goal.",
         ].join("\n"),
         {
           fontFamily: "Trebuchet MS",
@@ -61,7 +61,7 @@ export class StartScene extends Phaser.Scene {
       .setOrigin(0.5);
 
     this.add
-      .text(width / 2, 332, "So ueberlebst du den Arbeitstag", {
+      .text(width / 2, 332, "How to survive the workday", {
         fontFamily: "Trebuchet MS",
         fontSize: "24px",
         fontStyle: "bold",
@@ -74,8 +74,8 @@ export class StartScene extends Phaser.Scene {
         width / 2,
         378,
         [
-          "Verbinde gleiche Aufgabenketten, sammele unterwegs Energie und halte Burnouts auf Abstand.",
-          "Wenn alle Burnouts erledigt sind, taucht die Vacation Island auf und der naechste Urlaub ist zum Greifen nah.",
+          "Connect matching task chains, collect energy along the way and keep burnouts at bay.",
+          "Once all burnouts are defeated, the Vacation Island appears and your next holiday is within reach.",
         ].join("\n"),
         {
           fontFamily: "Trebuchet MS",
@@ -88,7 +88,7 @@ export class StartScene extends Phaser.Scene {
       .setOrigin(0.5);
 
     this.add
-      .text(width / 2, 454, "Waehle deinen Charakter", {
+      .text(width / 2, 454, "Choose your character", {
         fontFamily: "Trebuchet MS",
         fontSize: "24px",
         fontStyle: "bold",
