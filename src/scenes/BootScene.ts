@@ -7,6 +7,12 @@ export class BootScene extends Phaser.Scene {
 
   preload(): void {
     this.load.atlas("tiles", "assets/tiles.png", "assets/tiles-atlas.json");
+    this.load.atlas(
+      "char-male-animated",
+      "assets/char-male-animated.png",
+      "assets/char-male-animated-atlas.json"
+    );
+    this.load.json("char-male-animated-data", "assets/char-male-animated-atlas.json");
   }
 
   create(): void {

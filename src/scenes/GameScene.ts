@@ -1,11 +1,13 @@
 import Phaser from "phaser";
 import { Grid } from "@/gameobjects/Grid";
+import { Player } from "@/gameobjects/Player";
 import { ChainManager } from "@/game/ChainManager";
 import type { Position } from "@/game/ChainManager";
 import { getLevelConfig } from "@/levels/LevelConfig";
 
 export class GameScene extends Phaser.Scene {
   private _grid!: Grid;
+  private _player!: Player;
   private _chain!: ChainManager;
   private _chainGraphics!: Phaser.GameObjects.Graphics;
   private _chainMarkers!: Phaser.GameObjects.Container;
@@ -32,6 +34,12 @@ export class GameScene extends Phaser.Scene {
 
     this._grid = new Grid(this, x, y, gridW, gridH, level);
     this._chain = new ChainManager((row, col) => this._grid.getTile(row, col));
+
+    // Place player at the grid's reserved bottom-left cell
+    const { row: pr, col: pc } = this._grid.playerCell;
+    const playerWorld = this._grid.cellWorld(pr, pc);
+    this._player = new Player(this, playerWorld.x, playerWorld.y, this._grid.cellSize);
+    this.add.existing(this._player);
 
     // Layers for chain visuals (above all tiles)
     this._chainGraphics = this.add.graphics();

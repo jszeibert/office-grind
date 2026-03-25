@@ -25,6 +25,9 @@ export class Grid extends Phaser.GameObjects.Container {
   /** Row-major 2D array of tiles placed on the board. */
   private _tiles: (Tile | null)[][];
 
+  /** Grid cell reserved for the player (bottom-left). */
+  readonly playerCell: { row: number; col: number };
+
   constructor(
     scene: Phaser.Scene,
     x: number,
@@ -39,6 +42,7 @@ export class Grid extends Phaser.GameObjects.Container {
     this.rows = level.rows;
     this.cellSize = Math.floor(Math.min(width / level.cols, height / level.rows));
     this._tiles = Array.from({ length: level.rows }, () => Array(level.cols).fill(null));
+    this.playerCell = { row: level.rows - 1, col: 0 };
 
     this._drawGrid();
     this._populateGrid(level);
@@ -113,19 +117,23 @@ export class Grid extends Phaser.GameObjects.Container {
   private _populateGrid(level: LevelConfig): void {
     const { cols, rows, cellSize } = this;
     const spawn = new SpawnManager(level);
+    const playerIdx = this.playerCell.row * cols + this.playerCell.col;
 
-    // Pick random cell indices for enemies (no duplicates)
+    // Pick random cell indices for enemies — never on the player cell
     const totalCells = cols * rows;
     const enemyIndices = new Set<number>();
     while (enemyIndices.size < level.enemies.length) {
-      enemyIndices.add(Math.floor(Math.random() * totalCells));
+      const idx = Math.floor(Math.random() * totalCells);
+      if (idx !== playerIdx) enemyIndices.add(idx);
     }
 
     for (let row = 0; row < rows; row++) {
       for (let col = 0; col < cols; col++) {
+        const idx = row * cols + col;
+        if (idx === playerIdx) continue; // kept empty for the player
+
         const cx = col * cellSize + cellSize / 2;
         const cy = row * cellSize + cellSize / 2;
-        const idx = row * cols + col;
 
         let tile: Tile;
         if (enemyIndices.has(idx)) {
