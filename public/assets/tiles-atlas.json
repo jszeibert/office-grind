@@ -1,137 +1,374 @@
 {
   "frames": {
-    "tile_blue_blank": {
-      "frame": { "x": 0, "y": 0, "w": 300, "h": 300 },
+    "icon_burnout": {
+      "frame": {
+        "x": 0,
+        "y": 0,
+        "w": 300,
+        "h": 300
+      },
       "rotated": false,
       "trimmed": false,
-      "spriteSourceSize": { "x": 0, "y": 0, "w": 300, "h": 300 },
-      "sourceSize": { "w": 300, "h": 300 }
-    },
-    "tile_green_blank": {
-      "frame": { "x": 300, "y": 0, "w": 300, "h": 300 },
-      "rotated": false,
-      "trimmed": false,
-      "spriteSourceSize": { "x": 0, "y": 0, "w": 300, "h": 300 },
-      "sourceSize": { "w": 300, "h": 300 }
-    },
-    "tile_red_blank": {
-      "frame": { "x": 600, "y": 0, "w": 300, "h": 300 },
-      "rotated": false,
-      "trimmed": false,
-      "spriteSourceSize": { "x": 0, "y": 0, "w": 300, "h": 300 },
-      "sourceSize": { "w": 300, "h": 300 }
-    },
-    "tile_pink_blank": {
-      "frame": { "x": 900, "y": 0, "w": 300, "h": 300 },
-      "rotated": false,
-      "trimmed": false,
-      "spriteSourceSize": { "x": 0, "y": 0, "w": 300, "h": 300 },
-      "sourceSize": { "w": 300, "h": 300 }
-    },
-    "tile_purple_blank": {
-      "frame": { "x": 1200, "y": 0, "w": 300, "h": 300 },
-      "rotated": false,
-      "trimmed": false,
-      "spriteSourceSize": { "x": 0, "y": 0, "w": 300, "h": 300 },
-      "sourceSize": { "w": 300, "h": 300 }
-    },
-    "tile_email": {
-      "frame": { "x": 0, "y": 300, "w": 300, "h": 300 },
-      "rotated": false,
-      "trimmed": false,
-      "spriteSourceSize": { "x": 0, "y": 0, "w": 300, "h": 300 },
-      "sourceSize": { "w": 300, "h": 300 }
-    },
-    "tile_coffee": {
-      "frame": { "x": 300, "y": 300, "w": 300, "h": 300 },
-      "rotated": false,
-      "trimmed": false,
-      "spriteSourceSize": { "x": 0, "y": 0, "w": 300, "h": 300 },
-      "sourceSize": { "w": 300, "h": 300 }
-    },
-    "tile_meeting": {
-      "frame": { "x": 600, "y": 300, "w": 300, "h": 300 },
-      "rotated": false,
-      "trimmed": false,
-      "spriteSourceSize": { "x": 0, "y": 0, "w": 300, "h": 300 },
-      "sourceSize": { "w": 300, "h": 300 }
-    },
-    "tile_bathroom": {
-      "frame": { "x": 900, "y": 300, "w": 300, "h": 300 },
-      "rotated": false,
-      "trimmed": false,
-      "spriteSourceSize": { "x": 0, "y": 0, "w": 300, "h": 300 },
-      "sourceSize": { "w": 300, "h": 300 }
-    },
-    "tile_socialising": {
-      "frame": { "x": 1200, "y": 300, "w": 300, "h": 300 },
-      "rotated": false,
-      "trimmed": false,
-      "spriteSourceSize": { "x": 0, "y": 0, "w": 300, "h": 300 },
-      "sourceSize": { "w": 300, "h": 300 }
-    },
-    "tile_orange_blank": {
-      "frame": { "x": 0, "y": 600, "w": 300, "h": 300 },
-      "rotated": false,
-      "trimmed": false,
-      "spriteSourceSize": { "x": 0, "y": 0, "w": 300, "h": 300 },
-      "sourceSize": { "w": 300, "h": 300 }
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 300,
+        "h": 300
+      },
+      "sourceSize": {
+        "w": 300,
+        "h": 300
+      }
     },
     "icon_cookie": {
-      "frame": { "x": 300, "y": 600, "w": 300, "h": 300 },
+      "frame": {
+        "x": 300,
+        "y": 0,
+        "w": 300,
+        "h": 300
+      },
       "rotated": false,
       "trimmed": false,
-      "spriteSourceSize": { "x": 0, "y": 0, "w": 300, "h": 300 },
-      "sourceSize": { "w": 300, "h": 300 }
-    },
-    "icon_burnout": {
-      "frame": { "x": 600, "y": 600, "w": 300, "h": 300 },
-      "rotated": false,
-      "trimmed": false,
-      "spriteSourceSize": { "x": 0, "y": 0, "w": 300, "h": 300 },
-      "sourceSize": { "w": 300, "h": 300 }
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 300,
+        "h": 300
+      },
+      "sourceSize": {
+        "w": 300,
+        "h": 300
+      }
     },
     "icon_dog": {
-      "frame": { "x": 900, "y": 600, "w": 300, "h": 300 },
+      "frame": {
+        "x": 600,
+        "y": 0,
+        "w": 300,
+        "h": 300
+      },
       "rotated": false,
       "trimmed": false,
-      "spriteSourceSize": { "x": 0, "y": 0, "w": 300, "h": 300 },
-      "sourceSize": { "w": 300, "h": 300 }
-    },
-    "icon_money": {
-      "frame": { "x": 1200, "y": 600, "w": 300, "h": 300 },
-      "rotated": false,
-      "trimmed": false,
-      "spriteSourceSize": { "x": 0, "y": 0, "w": 300, "h": 300 },
-      "sourceSize": { "w": 300, "h": 300 }
-    },
-    "tile_filing": {
-      "frame": { "x": 0, "y": 900, "w": 300, "h": 300 },
-      "rotated": false,
-      "trimmed": false,
-      "spriteSourceSize": { "x": 0, "y": 0, "w": 300, "h": 300 },
-      "sourceSize": { "w": 300, "h": 300 }
-    },
-    "icon_island": {
-      "frame": { "x": 300, "y": 900, "w": 300, "h": 300 },
-      "rotated": false,
-      "trimmed": false,
-      "spriteSourceSize": { "x": 0, "y": 0, "w": 300, "h": 300 },
-      "sourceSize": { "w": 300, "h": 300 }
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 300,
+        "h": 300
+      },
+      "sourceSize": {
+        "w": 300,
+        "h": 300
+      }
     },
     "icon_heart": {
-      "frame": { "x": 600, "y": 900, "w": 300, "h": 300 },
+      "frame": {
+        "x": 900,
+        "y": 0,
+        "w": 300,
+        "h": 300
+      },
       "rotated": false,
       "trimmed": false,
-      "spriteSourceSize": { "x": 0, "y": 0, "w": 300, "h": 300 },
-      "sourceSize": { "w": 300, "h": 300 }
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 300,
+        "h": 300
+      },
+      "sourceSize": {
+        "w": 300,
+        "h": 300
+      }
+    },
+    "icon_island": {
+      "frame": {
+        "x": 1200,
+        "y": 0,
+        "w": 300,
+        "h": 300
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 300,
+        "h": 300
+      },
+      "sourceSize": {
+        "w": 300,
+        "h": 300
+      }
+    },
+    "icon_money": {
+      "frame": {
+        "x": 0,
+        "y": 300,
+        "w": 300,
+        "h": 300
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 300,
+        "h": 300
+      },
+      "sourceSize": {
+        "w": 300,
+        "h": 300
+      }
+    },
+    "tile_bathroom": {
+      "frame": {
+        "x": 300,
+        "y": 300,
+        "w": 300,
+        "h": 300
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 300,
+        "h": 300
+      },
+      "sourceSize": {
+        "w": 300,
+        "h": 300
+      }
+    },
+    "tile_blue_blank": {
+      "frame": {
+        "x": 600,
+        "y": 300,
+        "w": 300,
+        "h": 300
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 300,
+        "h": 300
+      },
+      "sourceSize": {
+        "w": 300,
+        "h": 300
+      }
+    },
+    "tile_coffee": {
+      "frame": {
+        "x": 900,
+        "y": 300,
+        "w": 300,
+        "h": 300
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 300,
+        "h": 300
+      },
+      "sourceSize": {
+        "w": 300,
+        "h": 300
+      }
+    },
+    "tile_email": {
+      "frame": {
+        "x": 1200,
+        "y": 300,
+        "w": 300,
+        "h": 300
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 300,
+        "h": 300
+      },
+      "sourceSize": {
+        "w": 300,
+        "h": 300
+      }
+    },
+    "tile_filing": {
+      "frame": {
+        "x": 0,
+        "y": 600,
+        "w": 300,
+        "h": 300
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 300,
+        "h": 300
+      },
+      "sourceSize": {
+        "w": 300,
+        "h": 300
+      }
+    },
+    "tile_green_blank": {
+      "frame": {
+        "x": 300,
+        "y": 600,
+        "w": 300,
+        "h": 300
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 300,
+        "h": 300
+      },
+      "sourceSize": {
+        "w": 300,
+        "h": 300
+      }
+    },
+    "tile_meeting": {
+      "frame": {
+        "x": 600,
+        "y": 600,
+        "w": 300,
+        "h": 300
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 300,
+        "h": 300
+      },
+      "sourceSize": {
+        "w": 300,
+        "h": 300
+      }
+    },
+    "tile_orange_blank": {
+      "frame": {
+        "x": 900,
+        "y": 600,
+        "w": 300,
+        "h": 300
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 300,
+        "h": 300
+      },
+      "sourceSize": {
+        "w": 300,
+        "h": 300
+      }
+    },
+    "tile_pink_blank": {
+      "frame": {
+        "x": 1200,
+        "y": 600,
+        "w": 300,
+        "h": 300
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 300,
+        "h": 300
+      },
+      "sourceSize": {
+        "w": 300,
+        "h": 300
+      }
+    },
+    "tile_purple_blank": {
+      "frame": {
+        "x": 0,
+        "y": 900,
+        "w": 300,
+        "h": 300
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 300,
+        "h": 300
+      },
+      "sourceSize": {
+        "w": 300,
+        "h": 300
+      }
+    },
+    "tile_red_blank": {
+      "frame": {
+        "x": 300,
+        "y": 900,
+        "w": 300,
+        "h": 300
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 300,
+        "h": 300
+      },
+      "sourceSize": {
+        "w": 300,
+        "h": 300
+      }
+    },
+    "tile_socialising": {
+      "frame": {
+        "x": 600,
+        "y": 900,
+        "w": 300,
+        "h": 300
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 300,
+        "h": 300
+      },
+      "sourceSize": {
+        "w": 300,
+        "h": 300
+      }
     }
   },
   "meta": {
     "app": "Office Grind",
     "image": "tiles.png",
     "format": "RGBA8888",
-    "size": { "w": 1502, "h": 1200 },
+    "size": {
+      "w": 1500,
+      "h": 1200
+    },
     "scale": "1"
   }
 }

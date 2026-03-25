@@ -1,6 +1,8 @@
 import Phaser from "phaser";
 import { GAME_VERSION, SCENE_KEYS } from "@/constants";
 
+const IDLE_WAVE_DELAY_MS = 30_000;
+
 export class StartScene extends Phaser.Scene {
   private selectedCharacter: "char" | "char-female" = "char";
   private startButtonGraphics!: Phaser.GameObjects.Graphics;
@@ -9,12 +11,16 @@ export class StartScene extends Phaser.Scene {
     frame: Phaser.GameObjects.Rectangle;
     label: Phaser.GameObjects.Text;
   }> = [];
+  private charSprites: Array<{ sprite: Phaser.GameObjects.Sprite; atlasKey: string }> = [];
+  private idleWaveTimers: Phaser.Time.TimerEvent[] = [];
 
   constructor() {
     super(SCENE_KEYS.start);
   }
 
   create(): void {
+    this.charSprites = [];
+    this.idleWaveTimers = [];
     const { width, height } = this.scale.gameSize;
 
     if (this.scene.isActive(SCENE_KEYS.ui)) {
@@ -99,6 +105,8 @@ export class StartScene extends Phaser.Scene {
     this.createCharacterOption(width / 2 - 160, 580, "char", "Excel Excalibur");
     this.createCharacterOption(width / 2 + 160, 580, "char-female", "Queen of Spreadsheets");
     this.refreshCharacterSelection();
+    this.registerCharAnimations();
+    this.startCharIdleAnims();
 
     this.startButtonGraphics = this.add.graphics();
     this.drawStartButton(width, height);
@@ -156,7 +164,9 @@ export class StartScene extends Phaser.Scene {
       .setOrigin(0.5)
       .setInteractive({ useHandCursor: true });
 
-    this.add.sprite(x, y - 16, key, "front").setScale(0.44);
+    const animKey = key === "char-female" ? "char-female-animated" : "char-male-animated";
+    const sprite = this.add.sprite(x, y - 16, animKey, "idle").setScale(0.59);
+    this.charSprites.push({ sprite, atlasKey: animKey });
     const labelText = this.add
       .text(x, y + 84, label, {
         fontFamily: "Trebuchet MS",
@@ -191,5 +201,53 @@ export class StartScene extends Phaser.Scene {
     this.startButtonGraphics.lineStyle(3, 0x9a6d56, 1);
     this.startButtonGraphics.fillRoundedRect(width / 2 - 150, height - 180, 300, 84, 24);
     this.startButtonGraphics.strokeRoundedRect(width / 2 - 150, height - 180, 300, 84, 24);
+  }
+
+  private registerCharAnimations(): void {
+    for (const { atlasKey } of this.charSprites) {
+      const data = this.cache.json.get(`${atlasKey}-data`) as {
+        animations: Record<
+          string,
+          { frames: string[]; frameRate: number; repeat: number; yoyo: boolean }
+        >;
+      };
+      if (!data?.animations) continue;
+      for (const [animName, animDef] of Object.entries(data.animations)) {
+        const key = `${atlasKey}_${animName}`;
+        if (this.anims.exists(key)) continue;
+        const isIdleWave = animName === "iso_idle_wave";
+        this.anims.create({
+          key,
+          frames: animDef.frames.map((f) => ({ key: atlasKey, frame: f })),
+          frameRate: animDef.frameRate,
+          repeat: isIdleWave ? 0 : animDef.repeat,
+          yoyo: animDef.yoyo,
+        });
+      }
+    }
+  }
+
+  private startCharIdleAnims(): void {
+    for (let i = 0; i < this.charSprites.length; i++) {
+      const { sprite, atlasKey } = this.charSprites[i];
+      sprite.play(`${atlasKey}_idle`);
+      this.scheduleIdleWave(i);
+    }
+  }
+
+  private scheduleIdleWave(index: number): void {
+    if (this.idleWaveTimers[index]) {
+      this.idleWaveTimers[index].remove();
+    }
+    this.idleWaveTimers[index] = this.time.delayedCall(IDLE_WAVE_DELAY_MS, () => {
+      const entry = this.charSprites[index];
+      if (!entry) return;
+      const { sprite, atlasKey } = entry;
+      sprite.once(Phaser.Animations.Events.ANIMATION_COMPLETE, () => {
+        sprite.play(`${atlasKey}_idle`);
+        this.scheduleIdleWave(index);
+      });
+      sprite.play(`${atlasKey}_iso_idle_wave`);
+    });
   }
 }

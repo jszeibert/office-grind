@@ -71,6 +71,10 @@ interface CellView {
 export class GameScene extends Phaser.Scene {
   private levelIndex = 0;
   private characterKey: "char" | "char-female" = "char";
+
+  private get animatedCharKey(): string {
+    return this.characterKey === "char-female" ? "char-female-animated" : "char-male-animated";
+  }
   private runSummary: RunSummary = createEmptyRunSummary();
   private board!: BoardState;
   private chain!: ChainManager;
@@ -97,6 +101,8 @@ export class GameScene extends Phaser.Scene {
   private overlayActive = false;
   private overlayAction: (() => void) | null = null;
   private resolving = false;
+  private idleWaveTimer: Phaser.Time.TimerEvent | null = null;
+  private readonly IDLE_WAVE_DELAY_MS = 30_000;
 
   constructor() {
     super(SCENE_KEYS.game);
@@ -119,8 +125,10 @@ export class GameScene extends Phaser.Scene {
     this.boardContainer = this.add.container(0, 0);
     this.chainGraphics = this.add.graphics();
     this.chainMarkerContainer = this.add.container(0, 0).setDepth(26);
-    this.heroSprite = this.add.sprite(0, 0, this.characterKey, "idle");
+    this.heroSprite = this.add.sprite(0, 0, this.animatedCharKey, "idle");
     this.heroSprite.setOrigin(0.5, 0.82).setDepth(20);
+    this.ensureCharAnimations();
+    this.heroSprite.play(`${this.animatedCharKey}_idle`);
     this.messageText = this.add
       .text(0, 0, "", {
         fontFamily: "Trebuchet MS",
@@ -139,6 +147,7 @@ export class GameScene extends Phaser.Scene {
     this.input.on("pointerdown", this.handlePointerDown, this);
     this.input.on("pointermove", this.handlePointerMove, this);
     this.input.on("pointerup", this.handlePointerUp, this);
+    this.input.on("pointerdown", this.resetIdleWaveTimer, this);
     this.scale.on(Phaser.Scale.Events.RESIZE, this.handleResize, this);
 
     if (!this.scene.isActive(SCENE_KEYS.ui)) {
@@ -151,6 +160,7 @@ export class GameScene extends Phaser.Scene {
     this.refreshBoard(true);
     this.syncUi();
     this.showIntroOverlay();
+    this.resetIdleWaveTimer();
   }
 
   private handleResize(): void {
@@ -184,7 +194,7 @@ export class GameScene extends Phaser.Scene {
     };
 
     this.messageText.setPosition(viewportWidth / 2, orientation === "portrait" ? 206 : 146);
-    this.heroSprite.setScale((cellSize / 230) * HERO_SCALE_MULTIPLIER);
+    this.heroSprite.setScale((cellSize / 173) * HERO_SCALE_MULTIPLIER);
     this.renderBackdrop();
     this.renderBoard();
     this.layoutOverlay();
@@ -549,12 +559,12 @@ export class GameScene extends Phaser.Scene {
     this.chainGraphics.lineStyle(6, 0xffdb7d, 0.95);
     this.chainGraphics.fillStyle(0xffdb7d, 1);
 
-    const heroCenter = this.cellToWorld(this.snapshot.hero);
+    const firstPoint = this.cellToWorld(path[0]);
     this.chainGraphics.beginPath();
-    this.chainGraphics.moveTo(heroCenter.x, heroCenter.y);
+    this.chainGraphics.moveTo(firstPoint.x, firstPoint.y);
 
-    for (const position of path) {
-      const point = this.cellToWorld(position);
+    for (let i = 1; i < path.length; i++) {
+      const point = this.cellToWorld(path[i]);
       this.chainGraphics.lineTo(point.x, point.y);
     }
 
@@ -590,8 +600,40 @@ export class GameScene extends Phaser.Scene {
   private positionHero(): void {
     const hero = this.cellToWorld(this.snapshot.hero);
     this.heroSprite.setPosition(hero.x, this.getHeroSpriteY(hero.y));
-    this.heroSprite.setFrame("idle");
+    this.heroSprite.setFlipX(false);
+    this.heroSprite.play(`${this.animatedCharKey}_idle`, true);
+    this.resetIdleWaveTimer();
   }
+
+  private resetIdleWaveTimer(): void {
+    if (this.idleWaveTimer) {
+      this.idleWaveTimer.remove();
+      this.idleWaveTimer = null;
+    }
+    // Cancel any pending once-listener from a previous wave
+    this.heroSprite.removeListener(
+      Phaser.Animations.Events.ANIMATION_COMPLETE,
+      this.onIdleWaveComplete,
+      this
+    );
+    // Only start the timer when we're in the regular idle state
+    if (!this.resolving && !this.overlayActive) {
+      this.idleWaveTimer = this.time.delayedCall(this.IDLE_WAVE_DELAY_MS, () => {
+        this.idleWaveTimer = null;
+        this.heroSprite.once(
+          Phaser.Animations.Events.ANIMATION_COMPLETE,
+          this.onIdleWaveComplete,
+          this
+        );
+        this.heroSprite.play(`${this.animatedCharKey}_iso_idle_wave`);
+      });
+    }
+  }
+
+  private onIdleWaveComplete = (): void => {
+    this.heroSprite.play(`${this.animatedCharKey}_idle`);
+    this.resetIdleWaveTimer();
+  };
 
   private getHeroSpriteY(cellCenterY: number): number {
     return cellCenterY + this.layout.cellSize * HERO_Y_OFFSET_RATIO;
@@ -629,20 +671,35 @@ export class GameScene extends Phaser.Scene {
     const previewStats: Record<TileKind, number> = { ...this.snapshot.stats };
     let previewScore = this.snapshot.score;
     let previewHp = this.snapshot.hp;
-    let previous = { ...this.snapshot.hero };
+
+    // Teleport hero to the first tile of the chain before animating
+    if (preview.collected.length > 0) {
+      const firstStep = preview.collected[0];
+      const firstPoint = this.cellToWorld(firstStep);
+      this.heroSprite.setPosition(firstPoint.x, this.getHeroSpriteY(firstPoint.y));
+      this.heroSprite.play(`${this.animatedCharKey}_idle`, true);
+    }
+
+    let previous =
+      preview.collected.length > 0 ? { ...preview.collected[0] } : { ...this.snapshot.hero };
+
+    // Tile pop animations fire in parallel — collected here to await after hero finishes
+    const pendingPops: Promise<void>[] = [];
 
     for (let index = 0; index < preview.collected.length; index += 1) {
       const step = preview.collected[index];
       const point = this.cellToWorld(step);
-      const dx = step.col - previous.col;
-      const dy = step.row - previous.row;
-      this.heroSprite.setFrame(this.getHeroFrame(dx, dy));
+      const dx = index === 0 ? 0 : step.col - previous.col;
+      const dy = index === 0 ? 0 : step.row - previous.row;
+      if (index > 0) {
+        this.playHeroRunAnim(dx, dy);
+      }
       await tweenAsync(this, {
         targets: this.heroSprite,
         x: point.x,
         y: this.getHeroSpriteY(point.y),
-        duration: 110,
-        ease: "Sine.Out",
+        duration: index === 0 ? 0 : 350,
+        ease: "Linear",
       });
 
       const cell = this.getSnapshotCell(this.snapshot, step);
@@ -665,19 +722,22 @@ export class GameScene extends Phaser.Scene {
           })
         );
 
+        // Fire tile pop in parallel — hero keeps moving without waiting
         const view = this.cellViews.get(cell.uid);
         if (view) {
           this.cellViews.delete(cell.uid);
-          await tweenAsync(this, {
+          const popPromise = tweenAsync(this, {
             targets: view.container,
-            y: view.container.y - this.layout.cellSize * 0.1,
+            y: view.container.y - this.layout.cellSize * 0.18,
             alpha: 0,
-            scaleX: 0.18,
-            scaleY: 0.18,
-            duration: 90,
+            scaleX: 0.15,
+            scaleY: 0.15,
+            duration: 220,
             ease: "Back.In",
+          }).then(() => {
+            this.destroyCellView(view);
           });
-          this.destroyCellView(view);
+          pendingPops.push(popPromise);
         }
       }
 
@@ -701,7 +761,12 @@ export class GameScene extends Phaser.Scene {
       }
     }
 
-    this.heroSprite.setFrame("idle");
+    this.heroSprite.setFlipX(false);
+    this.heroSprite.play(`${this.animatedCharKey}_idle`);
+    this.resetIdleWaveTimer();
+
+    // Wait for any still-running tile pops before board settle begins
+    await Promise.all(pendingPops);
   }
 
   private async animateBoardSettle(
@@ -767,36 +832,56 @@ export class GameScene extends Phaser.Scene {
     await Promise.all(animations);
   }
 
-  private getHeroFrame(dx: number, dy: number): string {
+  private playHeroRunAnim(dx: number, dy: number): void {
+    const p = this.animatedCharKey;
+    let key: string;
+    let flipX = false;
+
     if (dy < 0) {
-      if (dx < 0) {
-        return "back_left";
+      if (dx !== 0) {
+        key = `${p}_iso_run_up_right`;
+        flipX = dx < 0;
+      } else {
+        key = `${p}_iso_run_up`;
       }
-      if (dx > 0) {
-        return "back_right";
+    } else if (dy > 0) {
+      if (dx !== 0) {
+        key = `${p}_iso_run_down_left`;
+        flipX = dx > 0;
+      } else {
+        key = `${p}_iso_run_down`;
       }
-      return "back";
+    } else {
+      key = `${p}_iso_run_right`;
+      flipX = dx < 0;
     }
 
-    if (dy > 0) {
-      if (dx < 0) {
-        return "front_left";
-      }
-      if (dx > 0) {
-        return "front_right";
-      }
-      return "front";
-    }
+    this.heroSprite.setFlipX(flipX);
+    this.heroSprite.play(key, true);
+  }
 
-    if (dx < 0) {
-      return "left";
+  private ensureCharAnimations(): void {
+    const atlasKey = this.animatedCharKey;
+    const data = this.cache.json.get(`${atlasKey}-data`) as {
+      animations: Record<
+        string,
+        { frames: string[]; frameRate: number; repeat: number; yoyo: boolean }
+      >;
+    };
+    if (!data?.animations) return;
+    for (const [animName, animDef] of Object.entries(data.animations)) {
+      const key = `${atlasKey}_${animName}`;
+      if (this.anims.exists(key)) continue;
+      // idle_wave plays once (forward + backward), not in an infinite loop
+      const isIdleWave = animName === "iso_idle_wave";
+      this.anims.create({
+        key,
+        frames: animDef.frames.map((f) => ({ key: atlasKey, frame: f })),
+        frameRate: animDef.frameRate,
+        repeat: isIdleWave ? 0 : animDef.repeat,
+        yoyo: animDef.yoyo,
+      });
     }
-
-    if (dx > 0) {
-      return "right";
-    }
-
-    return "idle";
   }
 
   private cellToWorld(position: Position): Phaser.Math.Vector2 {
