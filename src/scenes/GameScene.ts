@@ -551,6 +551,11 @@ export class GameScene extends Phaser.Scene {
     view.container.destroy();
   }
 
+  private isAdjacentToHero(pos: Position): boolean {
+    const h = this.snapshot.hero;
+    return Math.abs(pos.row - h.row) <= 1 && Math.abs(pos.col - h.col) <= 1;
+  }
+
   private renderChain(path: Position[]): void {
     if (path.length === 0) {
       return;
@@ -559,12 +564,16 @@ export class GameScene extends Phaser.Scene {
     this.chainGraphics.lineStyle(6, 0xffdb7d, 0.95);
     this.chainGraphics.fillStyle(0xffdb7d, 1);
 
-    const firstPoint = this.cellToWorld(path[0]);
+    // When the first tile is adjacent to the hero, draw the line starting from the hero
+    const startsFromHero = this.isAdjacentToHero(path[0]);
+    const lineOrigin = startsFromHero
+      ? this.cellToWorld(this.snapshot.hero)
+      : this.cellToWorld(path[0]);
     this.chainGraphics.beginPath();
-    this.chainGraphics.moveTo(firstPoint.x, firstPoint.y);
+    this.chainGraphics.moveTo(lineOrigin.x, lineOrigin.y);
 
-    for (let i = 1; i < path.length; i++) {
-      const point = this.cellToWorld(path[i]);
+    for (const position of path) {
+      const point = this.cellToWorld(position);
       this.chainGraphics.lineTo(point.x, point.y);
     }
 
@@ -672,35 +681,67 @@ export class GameScene extends Phaser.Scene {
     let previewScore = this.snapshot.score;
     let previewHp = this.snapshot.hp;
 
-    // Teleport hero to the first tile of the chain before animating
-    if (preview.collected.length > 0) {
-      const firstStep = preview.collected[0];
+    const pendingPops: Promise<void>[] = [];
+    let previous: Position;
+
+    if (preview.collected.length === 0) return;
+
+    const firstStep = preview.collected[0];
+    const adjacent = this.isAdjacentToHero(firstStep);
+
+    if (adjacent) {
+      // Hero walks from his current cell — no teleport needed
+      previous = { ...this.snapshot.hero };
+    } else {
+      // Pop out at current position
+      const savedScale = this.heroSprite.scaleX;
+      await tweenAsync(this, {
+        targets: this.heroSprite,
+        scaleX: 0,
+        scaleY: 0,
+        alpha: 0,
+        duration: 180,
+        ease: "Back.In",
+      });
+      // Move hero invisibly to the chain start
       const firstPoint = this.cellToWorld(firstStep);
       this.heroSprite.setPosition(firstPoint.x, this.getHeroSpriteY(firstPoint.y));
       this.heroSprite.play(`${this.animatedCharKey}_idle`, true);
+      // Pop in
+      await tweenAsync(this, {
+        targets: this.heroSprite,
+        scaleX: savedScale,
+        scaleY: savedScale,
+        alpha: 1,
+        duration: 200,
+        ease: "Back.Out",
+      });
+      // Brief idle pause before running
+      await new Promise<void>((resolve) => {
+        this.time.delayedCall(200, resolve);
+      });
+      previous = { ...firstStep };
     }
-
-    let previous =
-      preview.collected.length > 0 ? { ...preview.collected[0] } : { ...this.snapshot.hero };
-
-    // Tile pop animations fire in parallel — collected here to await after hero finishes
-    const pendingPops: Promise<void>[] = [];
 
     for (let index = 0; index < preview.collected.length; index += 1) {
       const step = preview.collected[index];
       const point = this.cellToWorld(step);
-      const dx = index === 0 ? 0 : step.col - previous.col;
-      const dy = index === 0 ? 0 : step.row - previous.row;
-      if (index > 0) {
+
+      // Adjacent: always move (incl. index=0 hero→firstStep)
+      // Non-adjacent: index=0 already at firstStep — collect only, no movement
+      const skipMove = !adjacent && index === 0;
+      if (!skipMove) {
+        const dx = step.col - previous.col;
+        const dy = step.row - previous.row;
         this.playHeroRunAnim(dx, dy);
+        await tweenAsync(this, {
+          targets: this.heroSprite,
+          x: point.x,
+          y: this.getHeroSpriteY(point.y),
+          duration: 220,
+          ease: "Linear",
+        });
       }
-      await tweenAsync(this, {
-        targets: this.heroSprite,
-        x: point.x,
-        y: this.getHeroSpriteY(point.y),
-        duration: index === 0 ? 0 : 350,
-        ease: "Linear",
-      });
 
       const cell = this.getSnapshotCell(this.snapshot, step);
       if (cell && isCollectibleCell(cell)) {
@@ -748,16 +789,44 @@ export class GameScene extends Phaser.Scene {
       const terminalCell = this.getSnapshotCell(this.snapshot, preview.terminal);
       if (terminalCell) {
         const view = this.cellViews.get(terminalCell.uid);
-        if (view) {
-          await tweenAsync(this, {
-            targets: view.container,
-            scaleX: 1.12,
-            scaleY: 1.12,
-            duration: 90,
-            yoyo: true,
-            ease: "Sine.InOut",
-          });
-        }
+        const terminalPoint = this.cellToWorld(preview.terminal);
+
+        // Direction from last collected tile (or hero) toward the terminal cell
+        const bumpFrom =
+          preview.collected.length > 0
+            ? preview.collected[preview.collected.length - 1]
+            : this.snapshot.hero;
+        const bumpDx = (terminalPoint.x - this.cellToWorld(bumpFrom).x) * 0.28;
+        const bumpDy = (terminalPoint.y - this.cellToWorld(bumpFrom).y) * 0.28;
+
+        // Show run anim briefly in the bump direction
+        this.playHeroRunAnim(
+          preview.terminal.col - bumpFrom.col,
+          preview.terminal.row - bumpFrom.row
+        );
+
+        // Hero bump + target jiggle in parallel
+        const bumpPromise = tweenAsync(this, {
+          targets: this.heroSprite,
+          x: this.heroSprite.x + bumpDx,
+          y: this.heroSprite.y + bumpDy,
+          duration: 90,
+          ease: "Sine.Out",
+          yoyo: true,
+        });
+
+        const jigglePromise = view
+          ? tweenAsync(this, {
+              targets: view.container,
+              x: view.container.x + 6,
+              duration: 40,
+              ease: "Linear",
+              yoyo: true,
+              repeat: 4,
+            })
+          : Promise.resolve();
+
+        await Promise.all([bumpPromise, jigglePromise]);
       }
     }
 
