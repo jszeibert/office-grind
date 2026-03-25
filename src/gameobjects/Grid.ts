@@ -3,12 +3,7 @@ import { Tile } from "@/gameobjects/Tile";
 import { SpawnManager } from "@/game/SpawnManager";
 import type { LevelConfig } from "@/levels/LevelConfig";
 import type { TileInfo } from "@/game/ChainManager";
-import { ALL_COLORS } from "@/constants";
-
-const DEBUG = true;
-
-/** Fraction of cellSize that counts as a hit (centered on the cell). */
-const HITBOX_RATIO = 0.5;
+import { ALL_COLORS, DEBUG, HITBOX_RATIO } from "@/constants";
 
 /**
  * Styled board grid.
@@ -93,7 +88,7 @@ export class Grid extends Phaser.GameObjects.Container {
     const { cols, rows, cellSize } = this;
     const gridW = cellSize * cols;
     const gridH = cellSize * rows;
-    const graphics = this.scene.add.graphics();
+    const graphics = new Phaser.GameObjects.Graphics(this.scene);
 
     // Backdrop — rounded rect with warm brown fill + border
     graphics.fillStyle(0x4a2a24, 0.9);
@@ -151,7 +146,7 @@ export class Grid extends Phaser.GameObjects.Container {
 
   private _drawDebugHitboxes(): void {
     const { cols, rows, cellSize } = this;
-    const g = this.scene.add.graphics();
+    const g = new Phaser.GameObjects.Graphics(this.scene);
     g.lineStyle(1, 0xff0000, 0.8);
 
     const size = cellSize * HITBOX_RATIO;

@@ -1,4 +1,16 @@
 /**
+ * True when running under the Vite dev server.
+ * Automatically false in production builds.
+ */
+export const DEBUG: boolean = import.meta.env.DEV;
+
+/**
+ * Fraction of cellSize that counts as a pointer hit (centered on the cell).
+ * < 1.0 creates dead zones at tile corners, making diagonal dragging easier.
+ */
+export const HITBOX_RATIO = 0.5;
+
+/**
  * TileColor is the primary axis of game logic:
  * only tiles with the same color can be connected in a chain.
  *
