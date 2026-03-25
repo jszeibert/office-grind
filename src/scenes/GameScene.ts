@@ -2,15 +2,18 @@ import Phaser from "phaser";
 import { Grid } from "@/gameobjects/Grid";
 import { Player } from "@/gameobjects/Player";
 import { ChainManager } from "@/game/ChainManager";
+import { ChainRenderer } from "@/game/ChainRenderer";
 import type { Position } from "@/game/ChainManager";
 import { getLevelConfig } from "@/levels/LevelConfig";
+import { isTerminalType } from "@/constants";
 
 export class GameScene extends Phaser.Scene {
   private _grid!: Grid;
   private _player!: Player;
   private _chain!: ChainManager;
-  private _chainGraphics!: Phaser.GameObjects.Graphics;
-  private _chainMarkers!: Phaser.GameObjects.Container;
+  private _chainRenderer!: ChainRenderer;
+  /** True while gravity / refill animation is running — blocks new chains. */
+  private _isAnimating = false;
 
   constructor() {
     super({ key: "GameScene" });
@@ -41,9 +44,7 @@ export class GameScene extends Phaser.Scene {
     this._player = new Player(this, playerWorld.x, playerWorld.y, this._grid.cellSize);
     this.add.existing(this._player);
 
-    // Layers for chain visuals (above all tiles)
-    this._chainGraphics = this.add.graphics();
-    this._chainMarkers = this.add.container(0, 0);
+    this._chainRenderer = new ChainRenderer(this);
 
     // Input
     this.input.on(Phaser.Input.Events.POINTER_DOWN, this._onPointerDown, this);
@@ -52,6 +53,7 @@ export class GameScene extends Phaser.Scene {
   }
 
   private _onPointerDown(pointer: Phaser.Input.Pointer): void {
+    if (this._isAnimating) return;
     const cell = this._grid.worldToCell(pointer.worldX, pointer.worldY);
     if (cell && this._chain.start(cell.row, cell.col)) {
       this._renderChain(this._chain.getPath());
@@ -59,63 +61,119 @@ export class GameScene extends Phaser.Scene {
   }
 
   private _onPointerMove(pointer: Phaser.Input.Pointer): void {
-    if (!pointer.isDown || !this._chain.isActive()) return;
+    if (this._isAnimating || !pointer.isDown || !this._chain.isActive()) return;
     const cell = this._grid.worldToCell(pointer.worldX, pointer.worldY);
     if (cell && this._chain.extend(cell.row, cell.col)) {
       this._renderChain(this._chain.getPath());
     }
   }
 
-  private _onPointerUp(): void {
-    if (this._chain.isActive()) {
-      // TODO: commit chain (resolve, apply gravity, refill)
-      this._chain.clear();
-      this._renderChain([]);
-    }
-  }
-
-  private _renderChain(path: Position[]): void {
-    this._chainGraphics.clear();
-    this._chainMarkers.removeAll(true);
+  private async _onPointerUp(): Promise<void> {
+    if (!this._chain.isActive()) return;
+    const path = this._chain.finish();
+    this._chain.clear();
+    this._renderChain([]);
 
     if (path.length === 0) return;
 
-    const centers = path.map((p) => this._grid.cellWorld(p.row, p.col));
+    this._isAnimating = true;
+
+    const firstCell = path[0];
+    const isAdjacent = this._isCellAdjacentToPlayer(firstCell);
+
+    // Check if path ends with a terminal tile
+    const lastCell = path[path.length - 1];
+    const lastTileInfo = this._grid.getTile(lastCell.row, lastCell.col);
+    const hasTerminal = lastTileInfo != null && isTerminalType(lastTileInfo.tileType);
+
+    // Task cells = everything except the terminal
+    const taskPath = hasTerminal ? path.slice(0, -1) : path;
     const cs = this._grid.cellSize;
 
-    // Line
-    this._chainGraphics.lineStyle(6, 0xffdb7d, 0.95);
-    this._chainGraphics.beginPath();
-    this._chainGraphics.moveTo(centers[0].x, centers[0].y);
-    for (const pt of centers) {
-      this._chainGraphics.lineTo(pt.x, pt.y);
+    // --- Player walk animation ---
+
+    if (!isAdjacent) {
+      // Chain starts far away: pop player into position
+      const startWorld = this._grid.cellWorld(firstCell.row, firstCell.col);
+      await this._player.teleportTo(startWorld.x, startWorld.y, cs);
     }
-    this._chainGraphics.strokePath();
 
-    // Dots + numbered markers
-    this._chainGraphics.fillStyle(0xffdb7d, 1);
-    const dotR = Math.max(6, cs * 0.07);
-    const markerR = Math.max(12, cs * 0.13);
-    const fontSize = Math.max(14, Math.floor(cs * 0.18));
+    // Build walk steps through task cells
+    const walkSteps: Array<{ x: number; y: number; dr: number; dc: number }> = [];
 
-    for (let i = 0; i < centers.length; i++) {
-      const { x, y } = centers[i];
-
-      this._chainGraphics.fillCircle(x, y, dotR);
-
-      const circle = this.add.circle(x, y, markerR, 0x6f3f23, 0.96);
-      circle.setStrokeStyle(3, 0xffdf76, 1);
-
-      const label = this.add
-        .text(x, y - 1, `${i + 1}`, {
-          fontFamily: "Trebuchet MS",
-          fontSize: `${fontSize}px`,
-          fontStyle: "bold",
-          color: "#fff4de",
-        })
-        .setOrigin(0.5);
-
-      this._chainMarkers.add([circle, label]);
+    if (isAdjacent) {
+      // First step: player cell → first chain tile
+      const fw = this._grid.cellWorld(firstCell.row, firstCell.col);
+      const pp = this._grid.currentPlayerCell;
+      walkSteps.push({
+        x: fw.x,
+        y: fw.y,
+        dr: firstCell.row - pp.row,
+        dc: firstCell.col - pp.col,
+      });
+      // Remaining task steps
+      for (let i = 1; i < taskPath.length; i++) {
+        const prev = taskPath[i - 1];
+        const curr = taskPath[i];
+        const w = this._grid.cellWorld(curr.row, curr.col);
+        walkSteps.push({ x: w.x, y: w.y, dr: curr.row - prev.row, dc: curr.col - prev.col });
+      }
+    } else {
+      // Already teleported to firstCell; walk remaining task tiles from there
+      for (let i = 1; i < taskPath.length; i++) {
+        const prev = taskPath[i - 1];
+        const curr = taskPath[i];
+        const w = this._grid.cellWorld(curr.row, curr.col);
+        walkSteps.push({ x: w.x, y: w.y, dr: curr.row - prev.row, dc: curr.col - prev.col });
+      }
     }
+
+    if (walkSteps.length > 0) {
+      await this._player.walkSteps(walkSteps, cs);
+    }
+
+    // Lunge toward terminal then bounce back
+    if (hasTerminal) {
+      const termWorld = this._grid.cellWorld(lastCell.row, lastCell.col);
+      const lastTaskCell = taskPath[taskPath.length - 1];
+      const lastTaskWorld = this._grid.cellWorld(lastTaskCell.row, lastTaskCell.col);
+      const dr = lastCell.row - lastTaskCell.row;
+      const dc = lastCell.col - lastTaskCell.col;
+      await this._player.lungeAndReturn(
+        termWorld.x,
+        termWorld.y,
+        lastTaskWorld.x,
+        lastTaskWorld.y,
+        cs,
+        dr,
+        dc
+      );
+    }
+
+    // Commit: remove tiles, gravity (animated), refill
+    await this._grid.commitChain(path);
+
+    this._player.returnToIdle();
+    this._isAnimating = false;
+  }
+
+  private _isCellAdjacentToPlayer(cell: Position): boolean {
+    const player = this._grid.currentPlayerCell;
+    const dr = Math.abs(cell.row - player.row);
+    const dc = Math.abs(cell.col - player.col);
+    return Math.max(dr, dc) === 1;
+  }
+
+  private _renderChain(path: Position[]): void {
+    const lineOrigin =
+      path.length > 0 && this._isCellAdjacentToPlayer(path[0])
+        ? this._grid.currentPlayerCell
+        : undefined;
+    this._chainRenderer.render(
+      path,
+      (row, col) => this._grid.cellWorld(row, col),
+      this._grid.cellSize,
+      lineOrigin
+    );
   }
 }

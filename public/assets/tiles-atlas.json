@@ -120,7 +120,7 @@
         "h": 300
       }
     },
-    "tile_bathroom": {
+    "tile_pink_bathroom": {
       "frame": {
         "x": 300,
         "y": 300,
@@ -160,7 +160,7 @@
         "h": 300
       }
     },
-    "tile_coffee": {
+    "tile_green_coffee": {
       "frame": {
         "x": 900,
         "y": 300,
@@ -180,7 +180,7 @@
         "h": 300
       }
     },
-    "tile_email": {
+    "tile_blue_email": {
       "frame": {
         "x": 1200,
         "y": 300,
@@ -200,7 +200,7 @@
         "h": 300
       }
     },
-    "tile_filing": {
+    "tile_orange_filing": {
       "frame": {
         "x": 0,
         "y": 600,
@@ -240,7 +240,7 @@
         "h": 300
       }
     },
-    "tile_meeting": {
+    "tile_red_meeting": {
       "frame": {
         "x": 600,
         "y": 600,
@@ -340,7 +340,7 @@
         "h": 300
       }
     },
-    "tile_socialising": {
+    "tile_purple_socialising": {
       "frame": {
         "x": 600,
         "y": 900,

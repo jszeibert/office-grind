@@ -1,4 +1,5 @@
 import Phaser from "phaser";
+import { tweenAsync } from "@/utils/tweenAsync";
 
 const ATLAS_KEY = "char-male-animated";
 const HERO_SCALE_MULTIPLIER = 0.92;
@@ -44,6 +45,98 @@ export class Player extends Phaser.GameObjects.Sprite {
   }
 
   // ---------------------------------------------------------------------------
+  // Path animation helpers (called by GameScene)
+  // ---------------------------------------------------------------------------
+
+  /**
+   * Scale player to zero at current position, snap to new world position,
+   * then scale back up with a pop — used when the chain starts non-adjacent.
+   */
+  async teleportTo(worldX: number, worldY: number, cellSize: number): Promise<void> {
+    this._cancelIdleWave();
+    const targetScale = (cellSize / 173) * HERO_SCALE_MULTIPLIER;
+    const targetY = worldY + cellSize * HERO_Y_OFFSET_RATIO;
+
+    await tweenAsync(this.scene, {
+      targets: this,
+      scaleX: 0,
+      scaleY: 0,
+      duration: 100,
+      ease: "Cubic.easeIn",
+    });
+
+    this.setPosition(worldX, targetY);
+    this.setScale(0);
+
+    await tweenAsync(this.scene, {
+      targets: this,
+      scaleX: targetScale,
+      scaleY: targetScale,
+      duration: 160,
+      ease: "Back.easeOut",
+    });
+  }
+
+  /**
+   * Walk player through an ordered list of world positions one cell at a time,
+   * playing the correct run animation for each direction.
+   */
+  async walkSteps(
+    steps: Array<{ x: number; y: number; dr: number; dc: number }>,
+    cellSize: number,
+    msPerStep = 140
+  ): Promise<void> {
+    this._cancelIdleWave();
+    for (const step of steps) {
+      const targetY = step.y + cellSize * HERO_Y_OFFSET_RATIO;
+      this._playRunAnim(step.dr, step.dc);
+      await tweenAsync(this.scene, {
+        targets: this,
+        x: step.x,
+        y: targetY,
+        duration: msPerStep,
+        ease: "Linear",
+      });
+    }
+  }
+
+  /**
+   * Quick lunge toward the terminal tile position, then spring back.
+   * Used when the chain ends on a burnout / vacation tile.
+   */
+  async lungeAndReturn(
+    termX: number,
+    termY: number,
+    returnX: number,
+    returnY: number,
+    cellSize: number,
+    dr: number,
+    dc: number
+  ): Promise<void> {
+    this._cancelIdleWave();
+    this._playRunAnim(dr, dc);
+
+    await tweenAsync(this.scene, {
+      targets: this,
+      x: termX,
+      y: termY + cellSize * HERO_Y_OFFSET_RATIO,
+      duration: 100,
+      ease: "Cubic.easeOut",
+    });
+
+    // Bounce back — reverse run direction
+    this._playRunAnim(-dr, -dc);
+
+    await tweenAsync(this.scene, {
+      targets: this,
+      x: returnX,
+      y: returnY + cellSize * HERO_Y_OFFSET_RATIO,
+      duration: 130,
+      ease: "Cubic.easeOut",
+    });
+  }
+
+  // ---------------------------------------------------------------------------
 
   private _applyScale(cellSize: number): void {
     // Atlas sprite height is ~173 px
@@ -78,7 +171,7 @@ export class Player extends Phaser.GameObjects.Sprite {
     }
 
     this.setFlipX(flipX);
-    this.play(key, true);
+    this.play({ key, repeat: -1 }, true);
   }
 
   private _scheduleIdleWave(): void {

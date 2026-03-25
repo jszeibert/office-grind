@@ -26,6 +26,8 @@ export class Tile extends Phaser.GameObjects.Container {
   readonly tileType: TileType;
   /** null only for "cookie" */
   readonly color: TileColor | null;
+  /** Current hit-points. Only relevant for "burnout" and "vacation". null for others. */
+  hp: number | null;
 
   constructor(
     scene: Phaser.Scene,
@@ -33,12 +35,14 @@ export class Tile extends Phaser.GameObjects.Container {
     y: number,
     cellSize: number,
     tileType: TileType,
-    color?: TileColor
+    color?: TileColor,
+    hp?: number
   ) {
     super(scene, x, y);
 
     this.tileType = tileType;
     this.color = tileType === "cookie" ? null : (color ?? VACATION_BASE_COLOR);
+    this.hp = hp ?? null;
 
     this._build(cellSize);
   }

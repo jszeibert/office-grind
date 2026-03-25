@@ -8,7 +8,7 @@ export const DEBUG: boolean = import.meta.env.DEV;
  * Fraction of cellSize that counts as a pointer hit (centered on the cell).
  * < 1.0 creates dead zones at tile corners, making diagonal dragging easier.
  */
-export const HITBOX_RATIO = 0.5;
+export const HITBOX_RATIO = 0.56;
 
 /**
  * TileColor is the primary axis of game logic:
@@ -56,3 +56,8 @@ export const BURNOUT_ICON_FRAME = "icon_burnout";
 export const VACATION_ICON_FRAME = "icon_island";
 export const VACATION_BASE_COLOR: TileColor = "green"; // vacation is always green
 export const WILDCARD_FRAME = "icon_cookie";
+
+/** Returns true for tile types that act as chain terminators (burnout / vacation). */
+export function isTerminalType(type: TileType): boolean {
+  return type === "burnout" || type === "vacation";
+}
